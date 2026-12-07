@@ -1,0 +1,41 @@
+import os
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_submodules
+
+root = Path(SPECPATH).parent
+vendor = root / "standalone" / "vendor" / "mongod"
+
+datas = [
+    (str(root / "frontend" / "dist"), "web"),
+    (str(root / "standalone" / "assets"), "assets"),
+]
+if vendor.exists():
+    datas.append((str(vendor), "mongod"))
+
+hidden = []
+for package in ("app", "uvicorn", "websockets", "motor", "pymongo", "cryptography"):
+    hidden += collect_submodules(package)
+hidden += ["bcrypt", "jwt", "httpx", "multipart"]
+if os.environ.get("NEXUS_BUNDLE_MOCK") == "1":
+    hidden += collect_submodules("mongomock") + ["mongomock_motor"]
+
+a = Analysis(
+    [str(root / "standalone" / "launcher.py")],
+    pathex=[str(root / "backend")],
+    datas=datas,
+    hiddenimports=hidden,
+    excludes=["pytest", "numpy", "PIL"],
+)
+pyz = PYZ(a.pure)
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="NexusConnect",
+    console=False,
+    icon=str(root / "standalone" / "assets" / "nexus.ico"),
+    upx=False,
+)
+coll = COLLECT(exe, a.binaries, a.datas, name="NexusConnect", upx=False)
