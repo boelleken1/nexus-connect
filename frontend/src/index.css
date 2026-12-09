@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+html, body, #root { min-height: 100%; }
+
+body {
+  @apply font-sans text-zinc-200 antialiased;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(140deg, #35219f 0%, #5636cf 45%, #7a58e6 100%) fixed;
+  background-color: #35219f;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 7px);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+h1 { @apply text-3xl font-light tracking-tight text-white md:text-4xl; }
+h2, h3 { @apply font-medium text-zinc-50; }
+
+::selection { background: rgba(255, 255, 255, 0.28); }
+
+html[data-compact='true'] main { font-size: 13px; }
+html[data-motion='reduced'] *, html[data-motion='reduced'] *::before, html[data-motion='reduced'] *::after { animation: none !important; transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@layer components {
+  .glass {
+    @apply rounded-2xl border border-white/20;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 20px 40px -24px rgba(20, 8, 70, 0.6);
+  }
+  .pill-nav {
+    @apply rounded-full border border-white/20;
+    background: rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 max-w-full overflow-hidden rounded-full border border-white/25 bg-white/10 px-4 py-2 text-center text-sm leading-tight font-medium text-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-40;
+    transition: transform 160ms cubic-bezier(.2, .8, .3, 1), background-color 160ms, border-color 160ms, box-shadow 160ms;
+  }
+  .btn:not(:disabled):hover { @apply border-white/45 bg-white/20; transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(20, 8, 70, 0.8); }
+  .btn:not(:disabled):active { transform: translateY(0) scale(0.96); box-shadow: none; transition-duration: 70ms; }
+  .btn-primary { @apply btn border-transparent bg-[#efe6ff] text-[#2b1a78]; }
+  .btn-primary:not(:disabled):hover { @apply border-transparent bg-white; }
+  .btn-danger { @apply btn border-blood/50 text-blood; }
+  .btn-danger:not(:disabled):hover { @apply border-blood/80 bg-blood/15; }
+  .ripple {
+    position: absolute;
+    border-radius: 9999px;
+    background: currentColor;
+    pointer-events: none;
+    animation: ripple 0.6s ease-out forwards;
+  }
+  .btn svg, .btn-primary svg, .btn-danger svg { transition: transform 200ms cubic-bezier(.2, .8, .3, 1); }
+  .btn:not(:disabled):hover svg, .btn-primary:not(:disabled):hover svg { transform: translateX(1px) scale(1.08); }
+  .input { @apply w-full rounded-xl border border-white/20 bg-[#1f1260]/45 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-white/70 focus:outline-none focus:ring-2 focus:ring-white/25; transition: border-color 160ms, box-shadow 160ms, background-color 160ms; }
+  .input:hover { @apply border-white/35; }
+  .muted { @apply text-sm text-zinc-400; }
+  .rise { animation: rise 0.6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  .page-in { animation: rise 0.35s cubic-bezier(.2, .7, .2, 1) both; }
+}
+
+@keyframes ripple { from { transform: scale(0); opacity: 0.4; } to { transform: scale(1); opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes drift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(2%, -3%, 0) scale(1.06); } }
+
+@layer base {
+  h1, h2, h3, p, li, dd, dt, label, span, td, th { overflow-wrap: anywhere; }
+  .input, select, textarea { max-width: 100%; min-width: 0; }
+}
