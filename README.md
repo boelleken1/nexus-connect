@@ -22,19 +22,29 @@ There is no Roblox or EH API in use. The agent does not inject, read game memory
 | owner | Everything, including settings, other owners, and transferring ownership |
 
 - The first owner can only be created on the computer that runs the server, and only while no accounts exist.
-- Only an owner can create or promote another owner, and must type their own password to do it. **Transfer ownership** (Settings, People) makes someone else an owner and turns you into an admin. The last active owner can never be removed or disabled.
-- New accounts created through sign-up always start as viewers.
+- There is exactly one owner. Nobody can be promoted to owner by an invite or a role change. **Transfer ownership** (Settings, People) hands it to someone else with your password, and you become an admin.
+- There is no "create user with a password" and the app sends no email at all. The owner or an admin **invites an email address** with a role (Settings, People) and tells the person to sign in with Google or Discord using that address. The role is applied when that provider reports the address as verified, so only real accounts exist. Admins cannot act on peers or above.
+- Self sign-up (Settings, Who can sign in) gives anyone with a Google or Discord account the viewer role. Invites work even when it is off.
 
 ## Signing in
 
-- **Email**: sign up with email and password, then confirm a 6-digit code sent by email (valid 15 minutes, 5 tries). Needs the owner to fill in the mail server under **Settings, Email**, and has a test button. "Sent" only means the mail server accepted the message.
-- **Google**: paste the Google client ID in Settings, Who can sign in. Web application client with your site as authorized origin.
-- **Microsoft**: register an app in Microsoft Entra (personal accounts allowed), add the redirect URL shown in Settings (installed app: `http://127.0.0.1:8080/auth/microsoft`), and paste client ID and secret. An email is trusted only for personal Microsoft accounts.
-- **Discord**: Discord Developer Portal application, redirect `http://127.0.0.1:8080/auth/discord`, scopes `identify email`.
-- Apple sign-in was removed.
-- Sign-in settings are stored in the database on the server and are never sent back to the browser (secrets are write-only). Nothing is kept in the browser except the session.
+Google and Discord only. The owner account made in first-time setup can also sign in with its username and password (**Owner? Sign in with a password**), so you can never be locked out before Google or Discord is set up. Email sign-up, confirmation codes and the mail server settings were removed. Both providers use the OAuth code flow with a **client ID and a client secret**, entered by the owner in Settings, Who can sign in. Secrets are write-only and never sent back to the browser.
 
-The Google, Microsoft and Discord flows were tested here with test tokens and stand-ins, not against the live providers.
+- **Google**: Google Cloud Console, Credentials, OAuth client (Web application). Add the redirect URI shown (with a Copy button) in Settings, for example `http://127.0.0.1:8080/auth/google`.
+- **Discord**: Developer Portal, your application, OAuth2, Redirects. Add the redirect shown in Settings, for example `http://127.0.0.1:8080/auth/discord`. "invalid OAuth2 redirect_uri" means that URL does not match the portal letter for letter.
+- Both flows were tested here with stand-ins, not against the live providers.
+
+## Light and dark mode
+
+Settings, Preferences, or the sun/moon button in the header: System, Light or Dark. Dark follows the logo purple.
+
+## Phones and other devices
+
+The layout works from 320 px wide. A phone counts as "the app" when installed to the home screen (the site is a PWA and sends `X-Nexus-App: pwa`). Like the desktop marker this is a soft check, not a security barrier. The desktop app window is limited to 1 window and a minimum of 900x600.
+
+## Profile
+
+Click your avatar in the header: display name, a profile picture (resized in the browser), sign out.
 
 ## Host or join, and "only in the app"
 
@@ -69,4 +79,4 @@ The dev server on port 5173 proxies `/api`, `/health` and `/ws` to the backend o
 
 - One backend process only: WebSocket and rate-limit state are in memory.
 - The Windows installer, the app window, and the GitHub workflow are unverified on a real Windows machine.
-- Real email delivery, Google/Microsoft/Discord sign-in and the host reachable from outside were not tested live.
+- Real email delivery, Google/Discord sign-in and the host reachable from outside were not tested live.

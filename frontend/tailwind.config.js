@@ -1,28 +1,20 @@
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        void: '#2a1a74',
-        crypt: '#3a2793',
-        line: 'rgba(255,255,255,0.18)',
-        accent: { DEFAULT: '#b79cff', soft: '#e4d8ff' },
-        signal: '#7ee8bd',
-        blood: '#ffa3a3',
-        wisp: '#cdd2ff',
-        candle: '#ffd27a',
-        zinc: {
-          50: '#ffffff',
-          100: '#f6f1ff',
-          200: '#ebe2ff',
-          300: '#ddd1fb',
-          400: '#cbbcf4',
-          500: '#b3a2e8',
-          600: '#8f7bd0',
-          700: '#6b58b4',
-          800: '#4f3d95',
-          900: '#3a2a78',
-        },
+        fg: v('fg'),
+        muted: v('muted'),
+        faint: v('faint'),
+        edge: v('edge'),
+        surface: v('surface'),
+        brand: { DEFAULT: v('brand'), soft: v('accent') },
+        accent: { DEFAULT: v('accent'), soft: v('fg') },
+        signal: v('ok'),
+        blood: v('bad'),
+        candle: v('warn'),
       },
       fontFamily: {
         sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
@@ -38,7 +30,6 @@ export default {
         ripple: { from: { transform: 'scale(0)', opacity: '.45' }, to: { transform: 'scale(1)', opacity: '0' } },
         spin: { to: { transform: 'rotate(360deg)' } },
         leave: { to: { opacity: '0', transform: 'translateY(-18px) scale(.97)' } },
-        sweep: { from: { transform: 'translateX(-120%)' }, to: { transform: 'translateX(120%)' } },
       },
       animation: {
         rise: 'rise .6s cubic-bezier(.2,.7,.2,1) both',

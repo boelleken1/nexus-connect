@@ -24,6 +24,31 @@ import app.database as database
 
 database.AsyncIOMotorClient = lambda *a, **k: AsyncMongoMockClient()
 
+from datetime import datetime, timezone
+
+from fastapi import Body
+
+from app.database import get_db
 from app.main import app
+from app.utils.security import hash_password
+
+
+@app.post("/__test/make-user")
+async def make_user(data: dict = Body(...)):
+    doc = {
+        "username": data["username"],
+        "usernameLower": data["username"].lower(),
+        "passwordHash": await hash_password(data["password"]),
+        "hasPassword": True,
+        "identities": [],
+        "role": data["role"],
+        "disabled": False,
+        "emailVerified": True,
+        "createdAt": datetime.now(timezone.utc),
+        "lastLoginAt": None,
+    }
+    res = await get_db().users.insert_one(doc)
+    return {"id": str(res.inserted_id), "username": data["username"], "role": data["role"]}
+
 
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")

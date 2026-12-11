@@ -51,7 +51,7 @@ export default function History() {
       <Panel>
         <div className="mb-4 flex flex-wrap gap-3">
           <div className="relative min-w-0 flex-1 basis-56">
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input className="input !pl-9" placeholder="Search messages" aria-label="Search messages" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} maxLength={100} />
           </div>
           <select className="input !w-auto min-w-0" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
@@ -68,7 +68,7 @@ export default function History() {
             {data.items.map((b) => (
               <li key={b.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm text-zinc-100">{b.message}</p>
+                  <p className="break-words text-sm text-fg">{b.message}</p>
                   <p className="muted break-words text-xs">
                     {b.senderName}, {fmt(b.createdAt)}
                     {deliveryNote(b) ? `, ${deliveryNote(b)}` : ''}
@@ -80,7 +80,7 @@ export default function History() {
             ))}
           </ul>
         )}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-300">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
           <span>{data.total} total</span>
           <span className="flex items-center gap-2">
             <button className="btn !px-3 !py-1" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</button>

@@ -1,34 +1,122 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { Discord, Google, Loader2, Microsoft } from '../lib/icons'
-import { api, errText, friendly } from '../lib/api'
+import { Copy, Discord, Google, Loader2, Trash2 } from '../lib/icons'
+import { api, friendly } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
-import { mountGoogle, oauthRedirect } from '../lib/sso'
-import type { AuthProviders, Role, SsoProvider, UpdateInfo, User } from '../lib/types'
-import { ErrorBox, Modal, Notice, Panel, PasswordInput, Toggle, fmt, timeAgo } from '../lib/ui'
+import { OAuthProvider, oauthRedirect, redirectUriFor } from '../lib/sso'
+import { ThemeChoice, useTheme } from '../lib/theme'
+import type { AuthProviders, Invite, Role, SsoProvider, UpdateInfo, User } from '../lib/types'
+import { ErrorBox, Field, Modal, Notice, Panel, PasswordInput, Toggle, fmt, timeAgo } from '../lib/ui'
+import { MIN_PASSWORD, emailProblem, passwordProblem } from '../lib/validate'
 
-const ROLES: Role[] = ['viewer', 'broadcaster', 'admin', 'owner']
 const RANK: Record<Role, number> = { viewer: 0, broadcaster: 1, admin: 2, owner: 3 }
+const INVITE_ROLES: Role[] = ['viewer', 'broadcaster', 'admin']
 
 const ROLE_HINT: Record<Role, string> = {
-  viewer: 'Can look at broadcasts and history',
-  broadcaster: 'Can also run broadcasts',
-  admin: 'Can also manage viewers and broadcasters',
-  owner: 'Full control, including settings and other owners',
+  viewer: 'Can look at broadcasts and history.',
+  broadcaster: 'Can also run broadcasts.',
+  admin: 'Can also manage viewers and broadcasters.',
+  owner: 'Full control. Only one owner exists. Use Transfer ownership to hand it over.',
 }
 
-function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
+function Saved({ text }: { text: string | null }) {
+  return text ? <p className="text-sm text-signal" role="status">{text}</p> : null
+}
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      setCopied(false)
+    }
+  }
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-sm text-zinc-300">{label}</label>
-      {children}
-      {hint && <p className="muted mt-1 text-xs">{hint}</p>}
+      <p className="muted text-xs">{label}</p>
+      <div className="mt-1 flex items-center gap-2">
+        <code className="min-w-0 flex-1 break-all rounded-lg bg-surface/10 px-2.5 py-1.5 text-xs text-fg">{value}</code>
+        <button type="button" className="btn !px-2.5 !py-1.5" onClick={() => void copy()} aria-label={`Copy ${label}`}>
+          <Copy size={14} /> <span className="text-xs">{copied ? 'Copied' : 'Copy'}</span>
+        </button>
+      </div>
     </div>
   )
 }
 
-function Saved({ text }: { text: string | null }) {
-  return text ? <p className="text-sm text-emerald-300" role="status">{text}</p> : null
+function AppearanceSettings() {
+  const [choice, setChoice] = useTheme()
+  const options: [ThemeChoice, string][] = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-fg">Theme</p>
+      <div className="inline-flex flex-wrap gap-1 rounded-full border border-edge/20 p-1" role="radiogroup" aria-label="Theme">
+        {options.map(([key, label]) => (
+          <button key={key} type="button" role="radio" aria-checked={choice === key} onClick={() => setChoice(key)} className={`rounded-full px-4 py-1.5 text-sm transition-colors ${choice === key ? 'bg-surface/25 text-fg' : 'text-muted hover:text-fg'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AgentPair() {
+  const [code, setCode] = useState<string | null>(null)
+  const [left, setLeft] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!code) return
+    const timer = window.setInterval(() => {
+      setLeft((n) => {
+        if (n <= 1) {
+          setCode(null)
+          return 0
+        }
+        return n - 1
+      })
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [code])
+
+  const make = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await api.post<{ code: string; expiresInSeconds: number }>('/api/agent/pair', {})
+      setCode(r.code)
+      setLeft(r.expiresInSeconds)
+    } catch (err) {
+      setError(friendly(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const mm = String(Math.floor(left / 60)).padStart(1, '0')
+  const ss = String(left % 60).padStart(2, '0')
+  return (
+    <div className="space-y-3">
+      {error && <ErrorBox message={error} />}
+      <p className="muted">Open the Nexus Agent on the computer where Roblox runs and type this code in. It works once, for 10 minutes. You do not need a password, so this also works for Google and Discord accounts.</p>
+      {code ? (
+        <div className="space-y-2">
+          <p className="break-all rounded-2xl border border-edge/25 bg-surface/10 px-4 py-3 text-center font-mono text-3xl tracking-[0.25em] text-fg" aria-live="polite">{code}</p>
+          <p className="muted text-center text-xs">Expires in {mm}:{ss}</p>
+          <div className="flex justify-center"><CopyRow label="Pairing code" value={code} /></div>
+        </div>
+      ) : (
+        <button className="btn-primary" disabled={busy} onClick={() => void make()}>
+          {busy && <Loader2 size={16} className="animate-spin" />} Get a pairing code
+        </button>
+      )}
+    </div>
+  )
 }
 
 function PasswordForm() {
@@ -42,8 +130,9 @@ function PasswordForm() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setDone(null)
-    if (next !== confirm) {
-      setError('The new passwords do not match')
+    const problem = passwordProblem(next) ?? (next !== confirm ? 'The new passwords do not match.' : null)
+    if (problem) {
+      setError(problem)
       return
     }
     setBusy(true)
@@ -62,12 +151,12 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       {error && <ErrorBox message={error} />}
       <Saved text={done} />
-      <Field id="cp" label="Current password"><PasswordInput id="cp" autoComplete="current-password" value={current} onChange={setCurrent} /></Field>
-      <Field id="np" label="New password" hint="At least 12 characters."><PasswordInput id="np" autoComplete="new-password" minLength={12} value={next} onChange={setNext} /></Field>
-      <Field id="np2" label="Repeat new password"><PasswordInput id="np2" autoComplete="new-password" value={confirm} onChange={setConfirm} /></Field>
+      <Field id="cp" label="Current password"><PasswordInput id="cp" autoComplete="current-password" required={false} placeholder="Your current password" value={current} onChange={setCurrent} /></Field>
+      <Field id="np" label="New password"><PasswordInput id="np" autoComplete="new-password" minLength={MIN_PASSWORD} required={false} placeholder="Choose a new password" value={next} onChange={setNext} /></Field>
+      <Field id="np2" label="Repeat new password"><PasswordInput id="np2" autoComplete="new-password" required={false} placeholder="Repeat it" value={confirm} onChange={setConfirm} /></Field>
       <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Change password</button>
     </form>
   )
@@ -77,25 +166,7 @@ function Linked({ providers }: { providers: AuthProviders | null }) {
   const { user, setUser } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<SsoProvider | null>(null)
-  const googleEl = useRef<HTMLDivElement>(null)
   const linked = user?.providers ?? []
-  const googleId = providers?.google?.clientId
-  const hasGoogle = linked.includes('google')
-
-  useEffect(() => {
-    const el = googleEl.current
-    if (!googleId || !el || hasGoogle) return
-    let alive = true
-    mountGoogle(el, googleId, (idToken, nonce) => {
-      api
-        .post<User>('/api/auth/sso/link', { provider: 'google', idToken, nonce })
-        .then((u) => alive && setUser(u))
-        .catch((e) => alive && setError(friendly(e)))
-    }).catch((e) => alive && setError(friendly(e)))
-    return () => {
-      alive = false
-    }
-  }, [googleId, hasGoogle, setUser])
 
   const unlink = async (p: SsoProvider) => {
     setBusy(p)
@@ -110,7 +181,7 @@ function Linked({ providers }: { providers: AuthProviders | null }) {
     }
   }
 
-  const link = async (p: 'microsoft' | 'discord') => {
+  const link = async (p: OAuthProvider) => {
     setBusy(p)
     setError(null)
     try {
@@ -121,13 +192,13 @@ function Linked({ providers }: { providers: AuthProviders | null }) {
     }
   }
 
-  const row = (p: SsoProvider, label: string, icon: JSX.Element, available: boolean, action: JSX.Element) => (
+  const row = (p: OAuthProvider, label: string, icon: JSX.Element) => (
     <div key={p} className="flex flex-wrap items-center justify-between gap-3 py-2">
-      <span className="flex min-w-0 items-center gap-2 text-sm text-zinc-100">{icon}<span className="min-w-0 break-words">{label}</span></span>
+      <span className="flex min-w-0 items-center gap-2 text-sm text-fg">{icon}<span className="min-w-0 break-words">{label}</span></span>
       {linked.includes(p) ? (
         <button className="btn" disabled={busy === p} onClick={() => void unlink(p)}>Unlink</button>
-      ) : available ? (
-        action
+      ) : providers?.[p] ? (
+        <button className="btn" disabled={busy !== null} onClick={() => void link(p)}>Link</button>
       ) : (
         <span className="muted text-xs">Not set up</span>
       )}
@@ -135,29 +206,27 @@ function Linked({ providers }: { providers: AuthProviders | null }) {
   )
 
   return (
-    <div className="divide-y divide-white/10">
+    <div className="divide-y divide-edge/10">
       {error && <ErrorBox message={error} />}
-      {row('google', 'Google', <Google size={16} />, Boolean(googleId), <div ref={googleEl} className="min-h-[44px] w-[220px] max-w-full overflow-hidden" />)}
-      {row('microsoft', 'Microsoft', <Microsoft size={16} />, Boolean(providers?.microsoft), <button className="btn" disabled={busy !== null} onClick={() => void link('microsoft')}>Link</button>)}
-      {row('discord', 'Discord', <Discord size={16} />, Boolean(providers?.discord), <button className="btn" disabled={busy !== null} onClick={() => void link('discord')}>Link</button>)}
+      {row('google', 'Google', <Google size={16} />)}
+      {row('discord', 'Discord', <Discord size={16} />)}
     </div>
   )
 }
 
 interface SsoView {
-  googleClientId: string | null
   allowSignup: boolean
+  googleClientId: string | null
+  googleRedirectUri: string | null
+  googleSecretSet: boolean
   discordClientId: string | null
   discordRedirectUri: string | null
   discordSecretSet: boolean
-  microsoftClientId: string | null
-  microsoftRedirectUri: string | null
-  microsoftSecretSet: boolean
 }
 
 function SignInSettings() {
   const [view, setView] = useState<SsoView | null>(null)
-  const [form, setForm] = useState({ google: '', allow: false, dId: '', dSecret: '', dRedirect: '', mId: '', mSecret: '', mRedirect: '' })
+  const [form, setForm] = useState({ allow: false, gId: '', gSecret: '', gRedirect: '', dId: '', dSecret: '', dRedirect: '' })
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -165,16 +234,7 @@ function SignInSettings() {
   const load = useCallback(async () => {
     const v = await api.get<SsoView>('/api/admin/sso')
     setView(v)
-    setForm({
-      google: v.googleClientId ?? '',
-      allow: v.allowSignup,
-      dId: v.discordClientId ?? '',
-      dSecret: '',
-      dRedirect: v.discordRedirectUri ?? '',
-      mId: v.microsoftClientId ?? '',
-      mSecret: '',
-      mRedirect: v.microsoftRedirectUri ?? '',
-    })
+    setForm({ allow: v.allowSignup, gId: v.googleClientId ?? '', gSecret: '', gRedirect: v.googleRedirectUri ?? '', dId: v.discordClientId ?? '', dSecret: '', dRedirect: v.discordRedirectUri ?? '' })
   }, [])
 
   useEffect(() => {
@@ -187,15 +247,14 @@ function SignInSettings() {
     setError(null)
     setDone(null)
     const body: Record<string, unknown> = {
-      googleClientId: form.google.trim() || null,
       allowSignup: form.allow,
+      googleClientId: form.gId.trim() || null,
+      googleRedirectUri: form.gRedirect.trim() || null,
       discordClientId: form.dId.trim() || null,
       discordRedirectUri: form.dRedirect.trim() || null,
-      microsoftClientId: form.mId.trim() || null,
-      microsoftRedirectUri: form.mRedirect.trim() || null,
     }
+    if (form.gSecret) body.googleClientSecret = form.gSecret
     if (form.dSecret) body.discordClientSecret = form.dSecret
-    if (form.mSecret) body.microsoftClientSecret = form.mSecret
     try {
       await api.put('/api/admin/sso', body)
       await load()
@@ -212,119 +271,32 @@ function SignInSettings() {
   if (!view) return error ? <ErrorBox message={error} /> : <p className="muted">Loading</p>
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-5">
       {error && <ErrorBox message={error} />}
       <Saved text={done} />
-      <Field id="g" label="Google client ID"><input id="g" className="input" value={form.google} onChange={set('google')} maxLength={200} /></Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="mi" label="Microsoft client ID"><input id="mi" className="input" value={form.mId} onChange={set('mId')} maxLength={200} /></Field>
-        <Field id="ms" label="Microsoft secret" hint={view.microsoftSecretSet ? 'A secret is saved. Leave empty to keep it.' : undefined}><PasswordInput id="ms" autoComplete="off" required={false} value={form.mSecret} onChange={(v) => setForm((f) => ({ ...f, mSecret: v }))} /></Field>
-      </div>
-      <Field id="mr" label="Microsoft redirect URL" hint="Must be exactly the same as in the Microsoft app registration."><input id="mr" className="input" value={form.mRedirect} onChange={set('mRedirect')} maxLength={300} /></Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="di" label="Discord client ID"><input id="di" className="input" value={form.dId} onChange={set('dId')} maxLength={200} /></Field>
-        <Field id="ds" label="Discord secret" hint={view.discordSecretSet ? 'A secret is saved. Leave empty to keep it.' : undefined}><PasswordInput id="ds" autoComplete="off" required={false} value={form.dSecret} onChange={(v) => setForm((f) => ({ ...f, dSecret: v }))} /></Field>
-      </div>
-      <Field id="dr" label="Discord redirect URL"><input id="dr" className="input" value={form.dRedirect} onChange={set('dRedirect')} maxLength={300} /></Field>
-      <Toggle checked={form.allow} onChange={(v) => setForm((f) => ({ ...f, allow: v }))} label="Let new people create an account" hint="New accounts start as viewers. Email sign-up also needs email set up." />
-      <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Save</button>
-    </form>
-  )
-}
 
-interface MailView {
-  host: string | null
-  port: number
-  user: string | null
-  sender: string | null
-  tls: boolean
-  passwordSet: boolean
-  ready: boolean
-}
-
-function MailSettings() {
-  const { user } = useAuth()
-  const [view, setView] = useState<MailView | null>(null)
-  const [form, setForm] = useState({ host: '', port: '587', user: '', password: '', sender: '', tls: true })
-  const [to, setTo] = useState(user?.email ?? '')
-  const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'save' | 'test' | null>(null)
-
-  const load = useCallback(async () => {
-    const v = await api.get<MailView>('/api/admin/mail')
-    setView(v)
-    setForm({ host: v.host ?? '', port: String(v.port), user: v.user ?? '', password: '', sender: v.sender ?? '', tls: v.tls })
-  }, [])
-
-  useEffect(() => {
-    load().catch((e) => setError(friendly(e)))
-  }, [load])
-
-  const save = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy('save')
-    setError(null)
-    setDone(null)
-    const body: Record<string, unknown> = {
-      host: form.host.trim() || null,
-      port: Number(form.port) || 587,
-      user: form.user.trim() || null,
-      sender: form.sender.trim() || null,
-      tls: form.tls,
-    }
-    if (form.password) body.password = form.password
-    try {
-      await api.put('/api/admin/mail', body)
-      await load()
-      setDone('Saved.')
-    } catch (err) {
-      setError(friendly(err))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const test = async () => {
-    setBusy('test')
-    setError(null)
-    setDone(null)
-    try {
-      const r = await api.post<{ detail: string }>('/api/admin/mail/test', { to: to.trim() })
-      setDone(r.detail)
-    } catch (err) {
-      setError(friendly(err))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  if (!view) return error ? <ErrorBox message={error} /> : <p className="muted">Loading</p>
-
-  return (
-    <form onSubmit={save} className="space-y-4">
-      <p className="muted">Used to send the 6-digit code when someone signs up with email.</p>
-      {error && <ErrorBox message={error} />}
-      <Saved text={done} />
-      <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
-        <Field id="mh" label="Mail server"><input id="mh" className="input" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} placeholder="smtp.example.com" maxLength={200} /></Field>
-        <Field id="mp" label="Port"><input id="mp" className="input" inputMode="numeric" value={form.port} onChange={(e) => setForm({ ...form, port: e.target.value.replace(/\D/g, '') })} /></Field>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="mu" label="Username"><input id="mu" className="input" autoComplete="off" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} maxLength={200} /></Field>
-        <Field id="mw" label="Password" hint={view.passwordSet ? 'A password is saved. Leave empty to keep it.' : undefined}><PasswordInput id="mw" autoComplete="off" required={false} value={form.password} onChange={(v) => setForm({ ...form, password: v })} /></Field>
-      </div>
-      <Field id="mf" label="From address"><input id="mf" type="email" className="input" value={form.sender} onChange={(e) => setForm({ ...form, sender: e.target.value })} maxLength={254} /></Field>
-      <Toggle checked={form.tls} onChange={(v) => setForm({ ...form, tls: v })} label="Encrypt the connection" />
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" disabled={busy !== null}>{busy === 'save' && <Loader2 size={16} className="animate-spin" />} Save</button>
-      </div>
-      <div className="flex flex-wrap items-end gap-2 border-t border-white/10 pt-4">
-        <div className="min-w-0 flex-1 basis-48">
-          <Field id="mt" label="Send a test email to"><input id="mt" type="email" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 text-base font-medium text-fg"><Google size={16} /> Google</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id="gi" label="Client ID" hint="From Google Cloud Console, under Credentials."><input id="gi" className="input" placeholder="123456-abc.apps.googleusercontent.com" value={form.gId} onChange={set('gId')} maxLength={200} /></Field>
+          <Field id="gs" label="Client secret" hint={view.googleSecretSet ? 'A secret is saved. Leave empty to keep it.' : 'Shown once by Google when you create the credential.'}><PasswordInput id="gs" autoComplete="off" required={false} placeholder="GOCSPX-..." value={form.gSecret} onChange={(v) => setForm((f) => ({ ...f, gSecret: v }))} /></Field>
         </div>
-        <button type="button" className="btn" disabled={busy !== null || !to || !view.ready} onClick={() => void test()}>{busy === 'test' && <Loader2 size={16} className="animate-spin" />} Send test</button>
-      </div>
+        <CopyRow label="Authorized redirect URI to add in Google" value={form.gRedirect.trim() || redirectUriFor('google')} />
+        <Field id="gr" label="Different redirect URL (optional)" hint="Only fill this in if you reach the app through a different address than the one above."><input id="gr" className="input" placeholder={redirectUriFor('google')} value={form.gRedirect} onChange={set('gRedirect')} maxLength={300} /></Field>
+      </section>
+
+      <section className="space-y-3 border-t border-edge/10 pt-4">
+        <h3 className="flex items-center gap-2 text-base font-medium text-fg"><Discord size={16} /> Discord</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id="di" label="Client ID" hint="From the Discord Developer Portal, under OAuth2."><input id="di" className="input" placeholder="123456789012345678" value={form.dId} onChange={set('dId')} maxLength={200} /></Field>
+          <Field id="ds" label="Client secret" hint={view.discordSecretSet ? 'A secret is saved. Leave empty to keep it.' : 'Press Reset Secret in the portal to see it.'}><PasswordInput id="ds" autoComplete="off" required={false} placeholder="Client secret" value={form.dSecret} onChange={(v) => setForm((f) => ({ ...f, dSecret: v }))} /></Field>
+        </div>
+        <CopyRow label="Redirect to add in Discord (OAuth2, Redirects)" value={form.dRedirect.trim() || redirectUriFor('discord')} />
+        <Field id="dr" label="Different redirect URL (optional)" hint="Discord says invalid redirect_uri when this does not match the portal letter for letter."><input id="dr" className="input" placeholder={redirectUriFor('discord')} value={form.dRedirect} onChange={set('dRedirect')} maxLength={300} /></Field>
+      </section>
+
+      <Toggle checked={form.allow} onChange={(v) => setForm((f) => ({ ...f, allow: v }))} label="Let anyone create an account" hint="Anyone with a Google or Discord account starts as a viewer. Turn this off to allow only invited email addresses." />
+      <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Save</button>
     </form>
   )
 }
@@ -366,12 +338,12 @@ function CommandSettings() {
   return (
     <form onSubmit={save} className="space-y-3">
       <p className="muted">
-        This is the line that gets copied for Roblox. Write <code className="rounded bg-white/10 px-1">{'{message}'}</code> where the broadcast text should go. Check the command in the Emergency Hamburg wiki or in the game before you rely on it.
+        This is the line that gets copied for Roblox. Write <code className="rounded bg-surface/10 px-1">{'{message}'}</code> where the broadcast text should go. Check the command in the Emergency Hamburg wiki or in the game before you rely on it.
       </p>
       {error && <ErrorBox message={error} />}
       <Saved text={done} />
-      <Field id="ct" label="Command"><input id="ct" className="input font-mono" value={template} onChange={(e) => setTemplate(e.target.value)} maxLength={300} required /></Field>
-      <p className="muted break-words text-xs">Example: <span className="font-mono text-zinc-200">{example}</span></p>
+      <Field id="ct" label="Command" hint="Include {message} where the broadcast text goes."><input id="ct" placeholder="message broadcast @all {message}" className="input font-mono" value={template} onChange={(e) => setTemplate(e.target.value)} maxLength={300} required /></Field>
+      <p className="muted break-words text-xs">Example: <span className="font-mono text-fg">{example}</span></p>
       <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Save</button>
     </form>
   )
@@ -429,7 +401,7 @@ function UpdateSettings() {
     <form onSubmit={save} className="space-y-3">
       {error && <ErrorBox message={error} />}
       <Saved text={done} />
-      <Field id="ur" label="GitHub repository" hint="Written as owner/name, for example boelleken1/nexus-connect."><input id="ur" className="input" value={repo} onChange={(e) => setRepo(e.target.value)} maxLength={160} /></Field>
+      <Field id="ur" label="GitHub repository" hint="Written as owner/name, for example boelleken1/nexus-connect."><input id="ur" placeholder="owner/name" className="input" value={repo} onChange={(e) => setRepo(e.target.value)} maxLength={160} /></Field>
       <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Save and check</button>
       {info && (
         <p className="muted break-words">
@@ -443,12 +415,15 @@ function UpdateSettings() {
 function Users() {
   const { user: me } = useAuth()
   const [users, setUsers] = useState<User[] | null>(null)
+  const [invites, setInvites] = useState<Invite[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState<'create' | 'transfer' | null>(null)
-  const [pending, setPending] = useState<{ user: User; patch: { role?: Role; disabled?: boolean } } | null>(null)
+  const [open, setOpen] = useState<'transfer' | null>(null)
+  const [removing, setRemoving] = useState<User | null>(null)
 
   const load = useCallback(async () => {
-    setUsers(await api.get<User[]>('/api/auth/users'))
+    const [u, i] = await Promise.all([api.get<User[]>('/api/auth/users'), api.get<Invite[]>('/api/auth/invites')])
+    setUsers(u)
+    setInvites(i)
   }, [])
 
   useEffect(() => {
@@ -458,131 +433,135 @@ function Users() {
   const isOwner = me?.role === 'owner'
   const myRank = RANK[me?.role ?? 'viewer']
 
-  const apply = async (u: User, patch: { role?: Role; disabled?: boolean }, confirmPassword?: string) => {
+  const patch = async (u: User, body: { role?: Role; disabled?: boolean }) => {
     setError(null)
     try {
-      await api.patch(`/api/auth/users/${u.id}`, { ...patch, ...(confirmPassword ? { confirmPassword } : {}) })
+      await api.patch(`/api/auth/users/${u.id}`, body)
       await load()
     } catch (err) {
       setError(friendly(err))
-      throw err
     }
   }
 
-  const change = (u: User, patch: { role?: Role; disabled?: boolean }) => {
-    if (u.role === 'owner' || patch.role === 'owner') setPending({ user: u, patch })
-    else void apply(u, patch).catch(() => undefined)
+  const dropInvite = async (i: Invite) => {
+    setError(null)
+    try {
+      await api.del(`/api/auth/invites/${i.id}`)
+      await load()
+    } catch (err) {
+      setError(friendly(err))
+    }
+  }
+
+  const drop = async () => {
+    if (!removing) return
+    setError(null)
+    try {
+      await api.del(`/api/auth/users/${removing.id}`)
+      setRemoving(null)
+      await load()
+    } catch (err) {
+      setError(friendly(err))
+      setRemoving(null)
+    }
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {error && <ErrorBox message={error} />}
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={() => setOpen('create')}>Add person</button>
-        {isOwner && <button className="btn" onClick={() => setOpen('transfer')}>Transfer ownership</button>}
-      </div>
-      {!users ? (
-        <p className="muted">Loading</p>
-      ) : (
-        <ul className="divide-y divide-white/10">
-          {users.map((u) => {
-            const self = u.id === me?.id
-            const locked = self || RANK[u.role] > myRank || (u.role === 'owner' && !isOwner)
-            return (
-              <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <InviteForm onDone={() => void load()} myRank={myRank} isOwner={isOwner} />
+
+      {invites.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-base font-medium text-fg">Waiting for sign-up</h3>
+          <ul className="divide-y divide-edge/10">
+            {invites.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="break-words text-sm text-zinc-100">{u.username}{self && <span className="muted"> (you)</span>}</p>
-                  <p className="muted break-all text-xs">{u.email ?? 'No email'}{u.disabled ? ' - disabled' : ''} - last seen {u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'never'}</p>
+                  <p className="break-all text-sm text-fg">{i.email}</p>
+                  <p className="muted text-xs">{i.role} - waiting for their Google or Discord sign-in</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select className="input !w-auto !py-1.5" aria-label={`Role for ${u.username}`} disabled={locked} value={u.role} onChange={(e) => change(u, { role: e.target.value as Role })}>
-                    {ROLES.filter((r) => RANK[r] <= myRank && (r !== 'owner' || isOwner)).map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                    {!ROLES.filter((r) => RANK[r] <= myRank).includes(u.role) && <option value={u.role}>{u.role}</option>}
-                  </select>
-                  <button className="btn" disabled={locked} onClick={() => change(u, { disabled: !u.disabled })}>{u.disabled ? 'Enable' : 'Disable'}</button>
-                </div>
+                <button className="btn" onClick={() => void dropInvite(i)} aria-label={`Remove invite for ${i.email}`}><Trash2 size={14} /> Remove</button>
               </li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
       )}
-      <CreateUser open={open === 'create'} onClose={() => setOpen(null)} onDone={() => void load()} isOwner={isOwner} />
+
+      <div>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-medium text-fg">People</h3>
+          {isOwner && <button className="btn" onClick={() => setOpen('transfer')}>Transfer ownership</button>}
+        </div>
+        {!users ? (
+          <p className="muted">Loading</p>
+        ) : (
+          <ul className="divide-y divide-edge/10">
+            {users.map((u) => {
+              const self = u.id === me?.id
+              const isOwnerRow = u.role === 'owner'
+              const locked = self || isOwnerRow || (!isOwner && RANK[u.role] >= myRank)
+              return (
+                <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1 basis-52">
+                    <p className="break-words text-sm text-fg">{u.displayName || u.username}{self && <span className="muted"> (you)</span>}</p>
+                    <p className="muted break-all text-xs">{u.username} - {u.email ?? 'No email'}{u.disabled ? ' - disabled' : ''} - last seen {u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'never'}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isOwnerRow ? (
+                      <span className="rounded-full border border-edge/25 px-3 py-1 text-sm text-fg">owner</span>
+                    ) : (
+                      <select className="input !w-auto !py-1.5" aria-label={`Role for ${u.username}`} disabled={locked} value={u.role} onChange={(e) => void patch(u, { role: e.target.value as Role })}>
+                        {INVITE_ROLES.filter((r) => isOwner || RANK[r] < myRank).map((r) => <option key={r} value={r}>{r}</option>)}
+                        {!INVITE_ROLES.filter((r) => isOwner || RANK[r] < myRank).includes(u.role) && <option value={u.role}>{u.role}</option>}
+                      </select>
+                    )}
+                    <button className="btn" disabled={locked} onClick={() => void patch(u, { disabled: !u.disabled })}>{u.disabled ? 'Enable' : 'Disable'}</button>
+                    <button className="btn" disabled={locked} onClick={() => setRemoving(u)} aria-label={`Remove ${u.username}`}><Trash2 size={14} /></button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+
       <TransferModal open={open === 'transfer'} onClose={() => setOpen(null)} users={(users ?? []).filter((u) => u.id !== me?.id && !u.disabled)} onDone={() => window.location.reload()} />
-      <ConfirmModal
-        pending={pending}
-        onClose={() => setPending(null)}
-        onConfirm={async (pw) => {
-          if (!pending) return
-          await apply(pending.user, pending.patch, pw)
-          setPending(null)
-        }}
-      />
+      <Modal open={Boolean(removing)} onClose={() => setRemoving(null)} title="Remove this person?">
+        <div className="space-y-3">
+          <p className="muted break-words">{removing?.username} loses access right away and their account is deleted. This cannot be undone.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary" onClick={() => void drop()}>Remove</button>
+            <button className="btn" onClick={() => setRemoving(null)}>Cancel</button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
 
-function ConfirmModal({ pending, onClose, onConfirm }: { pending: { user: User; patch: { role?: Role; disabled?: boolean } } | null; onClose: () => void; onConfirm: (pw: string) => Promise<void> }) {
-  const [pw, setPw] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    setPw('')
-    setError(null)
-  }, [pending])
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      await onConfirm(pw)
-    } catch (err) {
-      setError(friendly(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Modal open={Boolean(pending)} onClose={onClose} title="Confirm with your password">
-      <form onSubmit={submit} className="space-y-3">
-        <p className="muted">Changing an owner needs your own password.</p>
-        {error && <ErrorBox message={error} />}
-        <Field id="cpw" label="Your password"><PasswordInput id="cpw" autoComplete="current-password" value={pw} onChange={setPw} /></Field>
-        <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Confirm</button>
-      </form>
-    </Modal>
-  )
-}
-
-function CreateUser({ open, onClose, onDone, isOwner }: { open: boolean; onClose: () => void; onDone: () => void; isOwner: boolean }) {
-  const [username, setUsername] = useState('')
+function InviteForm({ onDone, myRank, isOwner }: { onDone: () => void; myRank: number; isOwner: boolean }) {
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('viewer')
-  const [mine, setMine] = useState('')
   const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const roles = INVITE_ROLES.filter((r) => isOwner || RANK[r] < myRank)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    const p = emailProblem(email)
+    setProblem(p)
+    setDone(null)
+    if (p) return
     setBusy(true)
     setError(null)
     try {
-      await api.post('/api/auth/users', {
-        username: username.trim(),
-        password,
-        role,
-        ...(email.trim() ? { email: email.trim() } : {}),
-        ...(role === 'owner' ? { confirmPassword: mine } : {}),
-      })
-      setUsername('')
+      const r = await api.post<Invite>('/api/auth/invites', { email: email.trim(), role })
+      setDone(`Invite saved for ${r.email}. Tell them to sign in with Google or Discord using that address.`)
       setEmail('')
-      setPassword('')
-      setMine('')
-      setRole('viewer')
       onDone()
-      onClose()
     } catch (err) {
       setError(friendly(err))
     } finally {
@@ -591,21 +570,21 @@ function CreateUser({ open, onClose, onDone, isOwner }: { open: boolean; onClose
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Add a person">
-      <form onSubmit={submit} className="space-y-3">
-        {error && <ErrorBox message={error} />}
-        <Field id="nu" label="Username"><input id="nu" className="input" value={username} onChange={(e) => setUsername(e.target.value)} pattern="[A-Za-z0-9_.\-]{3,32}" required /></Field>
-        <Field id="ne" label="Email (optional)"><input id="ne" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} /></Field>
-        <Field id="npw" label="Temporary password" hint="At least 12 characters. Tell them to change it."><PasswordInput id="npw" autoComplete="new-password" minLength={12} value={password} onChange={setPassword} /></Field>
-        <Field id="nr" label="Role" hint={ROLE_HINT[role]}>
-          <select id="nr" className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            {ROLES.filter((r) => r !== 'owner' || isOwner).map((r) => <option key={r} value={r}>{r}</option>)}
+    <form onSubmit={submit} noValidate className="space-y-3">
+      <h3 className="text-base font-medium text-fg">Invite someone by email address</h3>
+      <p className="muted">No emails are sent. Tell them to sign in with Google or Discord using this address. They get this role when they do, and only real, verified accounts can sign up.</p>
+      {error && <ErrorBox message={error} />}
+      <Saved text={done} />
+      <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+        <Field id="ie" label="Their email" error={problem}><input id="ie" type="email" className="input" placeholder="friend@example.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} aria-invalid={problem ? true : undefined} /></Field>
+        <Field id="ir" label="Role" hint={ROLE_HINT[role]}>
+          <select id="ir" className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </Field>
-        {role === 'owner' && <Field id="nm" label="Your password" hint="Needed to create another owner."><PasswordInput id="nm" autoComplete="current-password" value={mine} onChange={setMine} /></Field>}
-        <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Create</button>
-      </form>
-    </Modal>
+      </div>
+      <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Send invite</button>
+    </form>
   )
 }
 
@@ -632,7 +611,7 @@ function TransferModal({ open, onClose, users, onDone }: { open: boolean; onClos
   return (
     <Modal open={open} onClose={onClose} title="Transfer ownership">
       <form onSubmit={submit} className="space-y-3">
-        <Notice tone="warn">The person you pick becomes an owner and you become an admin. Only they can give it back.</Notice>
+        <Notice tone="warn">The person you pick becomes the only owner and you become an admin. Only they can give it back.</Notice>
         {error && <ErrorBox message={error} />}
         <Field id="tt" label="New owner">
           <select id="tt" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
@@ -640,7 +619,7 @@ function TransferModal({ open, onClose, users, onDone }: { open: boolean; onClos
             {users.map((u) => <option key={u.id} value={u.id}>{u.username}</option>)}
           </select>
         </Field>
-        <Field id="tp" label="Your password"><PasswordInput id="tp" autoComplete="current-password" value={pw} onChange={setPw} /></Field>
+        <Field id="tp" label="Your password" hint="We ask again so nobody can hand over ownership from an open screen."><PasswordInput id="tp" autoComplete="current-password" placeholder="Your password" value={pw} onChange={setPw} /></Field>
         <button className="btn-primary" disabled={busy || !target}>{busy && <Loader2 size={16} className="animate-spin" />} Transfer</button>
       </form>
     </Modal>
@@ -664,16 +643,16 @@ export default function SettingsPage() {
 
       <Panel title="Your account">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-          <div className="min-w-0"><dt className="muted">Username</dt><dd className="break-words text-zinc-100">{user?.username}</dd></div>
-          <div className="min-w-0"><dt className="muted">Role</dt><dd className="text-zinc-100">{user?.role}</dd></div>
-          <div className="min-w-0"><dt className="muted">Email</dt><dd className="break-all text-zinc-100">{user?.email ?? 'None'}</dd></div>
-          <div className="min-w-0"><dt className="muted">Last sign-in</dt><dd className="text-zinc-100">{fmt(user?.lastLoginAt)}</dd></div>
+          <div className="min-w-0"><dt className="muted">Username</dt><dd className="break-words text-fg">{user?.username}</dd></div>
+          <div className="min-w-0"><dt className="muted">Role</dt><dd className="text-fg">{user?.role}</dd></div>
+          <div className="min-w-0"><dt className="muted">Email</dt><dd className="break-all text-fg">{user?.email ?? 'None'}</dd></div>
+          <div className="min-w-0"><dt className="muted">Last sign-in</dt><dd className="text-fg">{fmt(user?.lastLoginAt)}</dd></div>
         </dl>
       </Panel>
 
       <Panel title="Desktop agent">
         {online.length ? (
-          <ul className="space-y-1 text-sm text-zinc-100">
+          <ul className="space-y-1 text-sm text-fg">
             {online.map((a) => (
               <li key={a.id} className="break-words">{a.hostname ?? 'Unknown computer'} <span className="muted">version {a.version ?? '?'}</span></li>
             ))}
@@ -681,6 +660,10 @@ export default function SettingsPage() {
         ) : (
           <p className="muted">No agent is connected. Open the Nexus Agent on the computer where Roblox runs.</p>
         )}
+      </Panel>
+
+      <Panel title="Desktop agent pairing">
+        {can('broadcaster') ? <AgentPair /> : <p className="muted">Only broadcasters and above can connect an agent.</p>}
       </Panel>
 
       <Panel title="Linked sign-in">
@@ -694,7 +677,8 @@ export default function SettingsPage() {
       )}
 
       <Panel title="Preferences">
-        <div className="divide-y divide-white/10">
+        <AppearanceSettings />
+        <div className="mt-3 divide-y divide-edge/10">
           <Toggle checked={settings.notifications.toasts} onChange={(v) => void saveSettings({ notifications: { toasts: v } })} label="Pop-up notifications" />
           <Toggle checked={settings.notifications.failuresOnly} onChange={(v) => void saveSettings({ notifications: { failuresOnly: v } })} label="Only notify me about problems" />
           <Toggle checked={settings.appearance.compact} onChange={(v) => void saveSettings({ appearance: { compact: v } })} label="Compact layout" />
@@ -712,7 +696,6 @@ export default function SettingsPage() {
         <>
           <Panel title="Broadcast command"><CommandSettings /></Panel>
           <Panel title="Who can sign in"><SignInSettings /></Panel>
-          <Panel title="Email"><MailSettings /></Panel>
           <Panel title="App access"><AccessSettings providers={providers} /></Panel>
           <Panel title="Updates"><UpdateSettings /></Panel>
         </>

@@ -74,3 +74,20 @@ def test_windows_module_imports_and_platform_is_unsupported_off_windows():
         platform.set_clipboard("x")
     with pytest.raises(RuntimeError):
         windows.WindowsPlatform(AgentConfig())
+
+
+def test_roblox_detection_covers_store_hidden_and_browser_cases():
+    from nexus_agent.detect import is_roblox_window, mentions_roblox
+
+    names = ["RobloxPlayerBeta.exe"]
+    assert is_roblox_window("Roblox", "WINDOWSCLIENT", "RobloxPlayerBeta.exe", names, "Roblox")
+    assert is_roblox_window("Roblox", "Anything", "RobloxPlayerBeta.exe", names, "Roblox")
+    assert is_roblox_window("Roblox", "ApplicationFrameWindow", "Windows10Universal.exe", names, "Roblox")
+    assert is_roblox_window("Emergency Hamburg", "WINDOWSCLIENT", "", names, "Roblox")
+    assert is_roblox_window("Roblox", "Chrome_WidgetWin_1", "", names, "Roblox")
+    assert not is_roblox_window("Roblox - Google Chrome", "Chrome_WidgetWin_1", "chrome.exe", names, "Roblox")
+    assert not is_roblox_window("Roblox - Google Chrome", "Chrome_WidgetWin_1", "", names, "Roblox")
+    assert not is_roblox_window("Notepad", "Notepad", "notepad.exe", names, "Roblox")
+    assert not is_roblox_window("", "Static", "RobloxPlayerBeta.exe", names, "Roblox")
+    assert mentions_roblox("Roblox - Google Chrome", "x", "chrome.exe")
+    assert not mentions_roblox("Notepad", "Notepad", "notepad.exe")

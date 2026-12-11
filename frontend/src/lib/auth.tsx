@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react'
 import { api, setUnauthorizedHandler, tokenStore } from './api'
-import type { Role, SsoProvider, User } from './types'
+import type { Role, User } from './types'
+import type { OAuthProvider } from './sso'
 
 const RANK: Record<Role, number> = { viewer: 0, broadcaster: 1, admin: 2, owner: 3 }
 
@@ -8,8 +9,7 @@ interface AuthValue {
   user: User | null
   loading: boolean
   login: (username: string, password: string) => Promise<void>
-  ssoLogin: (provider: SsoProvider, idToken: string, nonce: string) => Promise<void>
-  oauthLogin: (provider: 'discord' | 'microsoft', code: string, state: string) => Promise<void>
+  oauthLogin: (provider: OAuthProvider, code: string, state: string) => Promise<void>
   setUser: (user: User) => void
   adopt: (token: string, user: User) => void
   logout: () => Promise<void>
@@ -33,6 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clear])
 
   useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== tokenStore.key) return
+      if (!e.newValue) setUser(null)
+      else if (e.newValue !== e.oldValue) {
+        api.get<User>('/api/auth/me').then(setUser).catch(() => undefined)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  useEffect(() => {
     if (!tokenStore.get()) return
     api
       .get<User>('/api/auth/me')
@@ -47,13 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user)
   }
 
-  const ssoLogin = async (provider: SsoProvider, idToken: string, nonce: string) => {
-    const res = await api.post<{ accessToken: string; user: User }>('/api/auth/sso/login', { provider, idToken, nonce })
-    tokenStore.set(res.accessToken)
-    setUser(res.user)
-  }
-
-  const oauthLogin = async (provider: 'discord' | 'microsoft', code: string, state: string) => {
+  const oauthLogin = async (provider: OAuthProvider, code: string, state: string) => {
     const res = await api.post<{ accessToken: string; user: User }>(`/api/auth/oauth/${provider}/login`, { code, state })
     tokenStore.set(res.accessToken)
     setUser(res.user)
@@ -75,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const can = (role: Role) => (user ? RANK[user.role] >= RANK[role] : false)
 
-  return <Ctx.Provider value={{ user, loading, login, ssoLogin, oauthLogin, setUser, adopt, logout, can }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, loading, login, oauthLogin, setUser, adopt, logout, can }}>{children}</Ctx.Provider>
 }
 
 export function useAuth() {

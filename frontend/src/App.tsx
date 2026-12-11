@@ -6,6 +6,7 @@ import type { Role } from './lib/types'
 import { Spinner } from './lib/ui'
 import Layout from './components/Layout'
 import { Backdrop, Intro, useRipple } from './components/Effects'
+import { MinSize, SingleWindow } from './components/Guards'
 import OAuthCallback from './pages/OAuthCallback'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
@@ -38,11 +39,13 @@ export default function App() {
   }, [])
 
   const shell = (body: JSX.Element) => (
-    <>
-      <Backdrop />
-      <Intro />
-      {body}
-    </>
+    <SingleWindow>
+      <MinSize>
+        <Backdrop />
+        <Intro />
+        {body}
+      </MinSize>
+    </SingleWindow>
   )
 
   if (needsSetup === null || loading) return shell(<Spinner />)

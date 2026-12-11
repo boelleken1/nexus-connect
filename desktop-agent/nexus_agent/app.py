@@ -51,7 +51,14 @@ class AgentApp:
         except OSError:
             self.ui.notify("Could not save settings", "error")
 
-    def on_login(self, server: str, username: str, password: str) -> None:
+    def describe_roblox(self) -> list[str]:
+        try:
+            lines = self.platform.describe_windows()
+        except Exception as exc:
+            return [f"Could not read the window list ({type(exc).__name__})"]
+        return lines
+
+    def on_login(self, server: str, username: str, password: str, code: str = "") -> None:
         if self._task is not None and not self._task.done():
             return
         try:
@@ -60,8 +67,12 @@ class AgentApp:
             self.ui.login_finished(False, str(exc))
             return
         username = username.strip()
-        if not username or not password:
-            self.ui.login_finished(False, "Enter your email or username and password")
+        code = "".join(ch for ch in code.upper() if ch.isalnum())
+        if code and len(code) != 8:
+            self.ui.login_finished(False, "A pairing code has 8 letters and numbers, like ABCD-2345")
+            return
+        if not code and (not username or not password):
+            self.ui.login_finished(False, "Enter the pairing code from Nexus Connect, or your email or username and password")
             return
         self.config.server_url = url
         self.config.username = username
@@ -69,14 +80,14 @@ class AgentApp:
             save_config(self.config)
         except OSError:
             pass
-        self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password), self.loop)
+        self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password, code), self.loop)
 
-    async def _session(self, url: str, username: str, password: str) -> None:
+    async def _session(self, url: str, username: str, password: str, code: str = "") -> None:
         api = ApiClient(url, self.config.agent_id, socket.gethostname(), __version__)
         controller = Controller(self.config, self.platform, self.ui, api)
         self.controller = controller
         try:
-            result = await controller.login(username, password)
+            result = await controller.login(username, password, code)
         except ApiError as exc:
             self.ui.login_finished(False, exc.detail if exc.status in (400, 401, 403, 422, 429) else f"Server said: {exc.detail}")
             await api.aclose()
@@ -149,7 +160,7 @@ def main() -> int:
     platform = create_platform(config)
 
     def make_ui(app: AgentApp):
-        return TkUi(app.settings(), app.on_login, app.on_logout, app.on_quit, app.on_settings)
+        return TkUi(app.settings(), app.on_login, app.on_logout, app.on_quit, app.on_settings, app.describe_roblox)
 
     app = AgentApp(config, platform, make_ui)
     try:

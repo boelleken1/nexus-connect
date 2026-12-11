@@ -250,16 +250,6 @@ export const EyeOff = make('EyeOff', (
 
 export const Play = make('Play', <path d="M7 4.8v14.4a.6.6 0 0 0 .9.5l11.6-7.2a.6.6 0 0 0 0-1L7.9 4.3a.6.6 0 0 0-.9.5Z" />)
 
-export function Microsoft({ size = 18, className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true" focusable="false">
-      <rect x="3" y="3" width="8.4" height="8.4" fill="#f25022" />
-      <rect x="12.6" y="3" width="8.4" height="8.4" fill="#7fba00" />
-      <rect x="3" y="12.6" width="8.4" height="8.4" fill="#00a4ef" />
-      <rect x="12.6" y="12.6" width="8.4" height="8.4" fill="#ffb900" />
-    </svg>
-  )
-}
 
 export function Google({ size = 18, className }: IconProps) {
   return (
@@ -280,24 +270,38 @@ export function Discord({ size = 18, className }: IconProps) {
   )
 }
 
-export function NexusMark({ size = 40, className }: IconProps) {
-  const id = useId().replace(/:/g, '')
+
+export function NexusIcon({ size = 18, className, ...rest }: IconProps) {
   return (
-    <svg viewBox="204 243 327 240" width={size} height={size * (240 / 327)} className={className} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`n${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="253" x2="0" y2="473">
-          <stop offset="0" stopColor="#a305f5" />
-          <stop offset="1" stopColor="#5a00a3" />
-        </linearGradient>
-        <filter id={`s${id}`} x="-10%" y="-10%" width="125%" height="130%">
-          <feDropShadow dx="3" dy="5" stdDeviation="4" floodColor="#14002a" floodOpacity="0.55" />
-        </filter>
-      </defs>
-      <g fill={`url(#n${id})`} filter={`url(#s${id})`}>
-        <polygon points="283,279 214,473 291,472 320,387" />
-        <polygon points="521,253 443,253 413,339 451,446" />
-        <polygon points="292,253 365,472 441,473 368,253" />
-      </g>
+    <svg viewBox="187 183 360 360" width={size} height={size} fill="currentColor" className={className} aria-hidden="true" focusable="false" {...rest}>
+      <polygon points="283,279 214,473 291,472 320,387" />
+      <polygon points="521,253 443,253 413,339 451,446" />
+      <polygon points="292,253 365,472 441,473 368,253" />
     </svg>
   )
 }
+
+export const Sun = make('Sun', (
+  <>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+  </>
+))
+
+export const Moon = make('Moon', <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />)
+
+export const Copy = make('Copy', (
+  <>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+    <path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+  </>
+))
+
+export const ImagePlus = make('ImagePlus', (
+  <>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m4 17 5-4.5 3.5 3 3-2.5 4 3.5" />
+  </>
+))
+

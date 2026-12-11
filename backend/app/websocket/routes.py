@@ -34,7 +34,7 @@ async def ws_endpoint(ws: WebSocket) -> None:
         await ws.close(code=4401)
         return
     try:
-        await ensure_app_access(ws.headers, user)
+        await ensure_app_access(ws.headers, user, ws.query_params.get("app"))
     except HTTPException:
         await ws.close(code=4403)
         return

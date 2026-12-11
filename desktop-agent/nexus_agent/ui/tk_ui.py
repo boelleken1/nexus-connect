@@ -38,7 +38,8 @@ def no_activate(window: tk.Toplevel) -> None:
 
 
 class TkUi:
-    def __init__(self, settings: dict, on_login: Callable, on_logout: Callable, on_quit: Callable, on_settings: Callable) -> None:
+    def __init__(self, settings: dict, on_login: Callable, on_logout: Callable, on_quit: Callable, on_settings: Callable, on_check: Callable | None = None) -> None:
+        self.on_check = on_check
         self.on_login = on_login
         self.on_logout = on_logout
         self.on_quit = on_quit
@@ -124,14 +125,27 @@ class TkUi:
         self.server = self._entry(form)
         self.server.pack(fill="x", ipady=5, pady=(2, 8))
         self.server.insert(0, settings.get("server_url", ""))
-        self._label(form, "Email or username", fg=theme.MUTED, size=9).pack(anchor="w")
-        self.username = self._entry(form)
+        self._label(form, "Pairing code (easiest: get it in Nexus Connect, Settings)", fg=theme.MUTED, size=9).pack(anchor="w")
+        self.code = self._entry(form)
+        self.code.pack(fill="x", ipady=5, pady=(2, 8))
+        self.code.bind("<Return>", lambda _e: self._login())
+        self.pw_toggle = tk.Button(
+            form, text="Use a password instead", command=self._toggle_password, bg=theme.CRYPT, fg=theme.EMBER_SOFT, activebackground=theme.CRYPT,
+            activeforeground=theme.TEXT, relief="flat", bd=0, cursor="hand2", font=(theme.FONT, 9, "underline"), anchor="w",
+        )
+        self.pw_toggle.pack(anchor="w")
+        self.pw_frame = tk.Frame(form, bg=theme.CRYPT)
+        self._label(self.pw_frame, "Email or username", fg=theme.MUTED, size=9).pack(anchor="w")
+        self.username = self._entry(self.pw_frame)
         self.username.pack(fill="x", ipady=5, pady=(2, 8))
         self.username.insert(0, settings.get("username", ""))
-        self._label(form, "Password", fg=theme.MUTED, size=9).pack(anchor="w")
-        self.password = self._entry(form, show="•")
+        self._label(self.pw_frame, "Password", fg=theme.MUTED, size=9).pack(anchor="w")
+        self.password = self._entry(self.pw_frame, show="•")
         self.password.pack(fill="x", ipady=5, pady=(2, 8))
         self.password.bind("<Return>", lambda _e: self._login())
+        self._password_open = False
+        if settings.get("username"):
+            self._toggle_password()
 
         self.sign_button = self._button(form, "Sign in", self._login, primary=True)
         self.sign_button.pack(fill="x", pady=(4, 0))
@@ -152,6 +166,7 @@ class TkUi:
                 opts, text=text, variable=var, command=self._settings_changed, bg=theme.CRYPT, fg=theme.TEXT, selectcolor=theme.VOID,
                 activebackground=theme.CRYPT, activeforeground=theme.EMBER_SOFT, font=(theme.FONT, 9), anchor="w",
             ).pack(fill="x", padx=8, pady=2)
+        self._button(opts, "Check Roblox", self._check_roblox).pack(anchor="w", padx=8, pady=(6, 2))
         self._label(opts, "Command panel hotkey (optional, never presses Enter)", fg=theme.MUTED, size=8).pack(anchor="w", padx=8, pady=(6, 0))
         self.hotkey = self._entry(opts)
         self.hotkey.pack(fill="x", padx=8, pady=(2, 8), ipady=4)
@@ -169,7 +184,26 @@ class TkUi:
             self.on_logout()
             return
         self.sign_button.configure(state="disabled", text="Signing in")
-        self.on_login(self.server.get(), self.username.get(), self.password.get())
+        code = "" if self._password_open else self.code.get()
+        self.on_login(self.server.get(), self.username.get() if self._password_open else "", self.password.get() if self._password_open else "", code)
+
+    def _toggle_password(self) -> None:
+        self._password_open = not self._password_open
+        if self._password_open:
+            self.pw_frame.pack(fill="x", after=self.pw_toggle)
+            self.pw_toggle.configure(text="Use a pairing code instead")
+        else:
+            self.pw_frame.pack_forget()
+            self.pw_toggle.configure(text="Use a password instead")
+
+    def _check_roblox(self) -> None:
+        lines = self.on_check() if self.on_check else []
+        if lines:
+            self.notify("Roblox windows found:", "ok")
+            for line in lines:
+                self.notify(line, "ok" if line.startswith("MATCH") else "info")
+        else:
+            self.notify("No Roblox window found. Start Roblox and join the game, then press Check Roblox again.", "error")
 
     def _settings_changed(self) -> None:
         self.on_settings({"focus_game": self.focus_var.get(), "auto_paste": self.paste_var.get(), "panel_hotkey": self.hotkey.get()})
@@ -207,6 +241,7 @@ class TkUi:
             if ok:
                 self.sign_button.configure(state="normal", text="Sign out")
                 self.password.delete(0, "end")
+                self.code.delete(0, "end")
             else:
                 self.sign_button.configure(state="normal", text="Sign in")
                 if message:

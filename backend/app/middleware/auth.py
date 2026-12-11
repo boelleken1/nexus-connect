@@ -48,12 +48,14 @@ APP_MARKER = "NexusConnectApp/"
 APP_REQUIRED = "app_required"
 
 
-def in_app(headers) -> bool:
-    return APP_MARKER in (headers.get("user-agent") or "")
+def in_app(headers, hint: str | None = None) -> bool:
+    if APP_MARKER in (headers.get("user-agent") or ""):
+        return True
+    return (headers.get("x-nexus-app") or hint) == "pwa"
 
 
-async def ensure_app_access(headers, user: dict) -> None:
-    if user["role"] == "owner" or in_app(headers):
+async def ensure_app_access(headers, user: dict, hint: str | None = None) -> None:
+    if user["role"] == "owner" or in_app(headers, hint):
         return
     if await app_config.get_app_only(get_db()):
         raise HTTPException(status_code=403, detail=APP_REQUIRED)

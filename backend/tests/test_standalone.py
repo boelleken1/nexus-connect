@@ -7,6 +7,7 @@ import app.database as database
 from app.config import get_settings
 from app.middleware.security import limiter
 from app.static import mount_frontend
+from tests.helpers import make_user
 
 PASSWORD = "first-owner-password"
 
@@ -72,7 +73,7 @@ def test_jwt_secret_is_generated_stored_and_survives_restart(shared_db):
 def test_sso_ids_are_saved_in_the_database_by_owner_only(client):
     limiter.clear()
     admin = bearer(client.post("/api/auth/login", json={"username": "devuser", "password": "correct-horse-battery"}).json()["accessToken"])
-    client.post("/api/auth/users", headers=admin, json={"username": "viewer1", "password": "viewer-long-password", "role": "viewer"})
+    make_user(client, admin, "viewer1", "viewer", "viewer1@example.com", "viewer-long-password")
     limiter.clear()
     viewer = bearer(client.post("/api/auth/login", json={"username": "viewer1", "password": "viewer-long-password"}).json()["accessToken"])
     assert client.get("/api/admin/sso").status_code == 401
@@ -82,31 +83,24 @@ def test_sso_ids_are_saved_in_the_database_by_owner_only(client):
     saved = client.put(
         "/api/admin/sso",
         headers=admin,
-        json={"googleClientId": "db-google.apps.googleusercontent.com", "allowSignup": True},
+        json={"googleClientId": "db-google.apps.googleusercontent.com", "googleClientSecret": "gsecret", "allowSignup": True},
     )
     assert saved.status_code == 200
+    assert saved.json()["googleSecretSet"] is True and "gsecret" not in saved.text
     providers = client.get("/api/auth/providers").json()
-    assert providers["google"]["clientId"] == "db-google.apps.googleusercontent.com"
+    assert providers["google"] == {"configured": True}
     assert providers["signup"] is True
 
-    bad = client.put("/api/admin/sso", headers=admin, json={"googleClientId": "g", "microsoftClientId": "m", "microsoftRedirectUri": "http://evil.example/cb"})
+    bad = client.put("/api/admin/sso", headers=admin, json={"googleClientId": "g", "discordRedirectUri": "http://evil.example/cb"})
     assert bad.status_code == 422
     spaced = client.put("/api/admin/sso", headers=admin, json={"googleClientId": "has space"})
     assert spaced.status_code == 422
 
-    cleared = client.put("/api/admin/sso", headers=admin, json={})
+    cleared = client.put("/api/admin/sso", headers=admin, json={"googleClientSecret": ""})
     assert cleared.status_code == 200
     again = client.get("/api/auth/providers").json()
-    assert again["google"] == {"clientId": "test-google-client"}
+    assert again["google"] is None
     assert again["signup"] is False
-
-
-def test_nonce_uses_database_configured_provider(client):
-    limiter.clear()
-    admin = bearer(client.post("/api/auth/login", json={"username": "devuser", "password": "correct-horse-battery"}).json()["accessToken"])
-    client.put("/api/admin/sso", headers=admin, json={"googleClientId": "only-in-db"})
-    limiter.clear()
-    assert client.post("/api/auth/sso/nonce", json={"provider": "google"}).status_code == 200
 
 
 @pytest.fixture()

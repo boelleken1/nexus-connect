@@ -1,12 +1,18 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { History, LogOut, Monitor, Radio, Settings, X } from '../lib/icons'
+import { useState } from 'react'
+import { History, Monitor, Moon, Radio, Settings, Sun, X } from '../lib/icons'
+import { useTheme } from '../lib/theme'
+import { Avatar } from '../lib/ui'
+import ProfileModal from './Profile'
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
 import { Mark } from './Effects'
 import UpdateBanner from './UpdateBanner'
 
 export default function Layout() {
-  const { user, logout, can } = useAuth()
+  const { user, can } = useAuth()
+  const [profile, setProfile] = useState(false)
+  const [, setTheme, dark] = useTheme()
   const { wsState, toasts, dismiss, agent } = useLive()
   const location = useLocation()
 
@@ -18,7 +24,7 @@ export default function Layout() {
 
   const link = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-all duration-200 hover:-translate-y-px active:scale-95 ${
-      isActive ? 'bg-white/90 text-[#2b1a78] shadow-sm' : 'text-zinc-200 hover:bg-white/15 hover:text-white'
+      isActive ? 'bg-surface/25 text-fg shadow-sm' : 'text-muted hover:bg-surface/10 hover:text-fg'
     }`
 
   const ws = {
@@ -27,14 +33,13 @@ export default function Layout() {
     closed: ['bg-blood', 'Reconnecting'],
   }[wsState]
 
-  const initial = (user?.username ?? '?').slice(0, 1).toUpperCase()
 
   return (
     <div className="relative z-10 min-h-screen pb-28 md:pb-10">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-5 md:px-8" style={{ animation: 'rise 0.6s cubic-bezier(.2,.7,.2,1) both' }}>
         <div className="flex items-center gap-2.5">
-          <Mark size={30} />
-          <span className="whitespace-nowrap text-lg font-light tracking-wide text-white">Nexus Connect</span>
+          <Mark size={36} />
+          <span className="hidden whitespace-nowrap text-lg font-light tracking-wide text-fg min-[420px]:inline">Nexus Connect</span>
         </div>
 
         <nav className="pill-nav hidden items-center gap-1 p-1.5 md:flex" aria-label="Main">
@@ -49,28 +54,26 @@ export default function Layout() {
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {can('broadcaster') && (
-            <span className="flex items-center gap-2 text-xs text-zinc-300" title={agent.connected ? 'Your Windows desktop agent is connected' : 'No desktop agent connected for your account'}>
-              <Monitor size={15} className={agent.connected ? 'text-signal' : 'text-zinc-500'} />
+            <span className="flex items-center gap-2 text-xs text-muted" title={agent.connected ? 'Your Windows desktop agent is connected' : 'No desktop agent connected for your account'}>
+              <Monitor size={15} className={agent.connected ? 'text-signal' : 'text-faint'} />
               <span className="hidden xl:inline">{agent.connected ? 'Agent connected' : 'Agent offline'}</span>
             </span>
           )}
-          <span className="pill-nav flex items-center gap-2 px-3 py-1.5 text-xs text-zinc-100" title="Realtime connection">
+          <span className="pill-nav flex items-center gap-2 px-3 py-1.5 text-xs text-fg" title="Realtime connection">
             <span className={`h-2 w-2 shrink-0 rounded-full ${ws[0]}`} /> <span className="hidden min-[400px]:inline">{ws[1]}</span>
           </span>
-          <div className="pill-nav hidden items-center gap-2 py-1 pl-1 pr-1 md:flex">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-sm font-medium text-[#2b1a78]">{initial}</span>
-            <span className="hidden max-w-[7rem] truncate text-sm text-white xl:inline">{user?.username}</span>
-            <button className="btn !px-2.5 !py-1.5" onClick={() => void logout()} aria-label="Sign out" title="Sign out">
-              <LogOut size={15} />
-            </button>
-          </div>
-          <button className="btn md:hidden !px-3" onClick={() => void logout()} aria-label="Sign out">
-            <LogOut size={15} />
+          <button className="btn !px-2.5 !py-2" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
+            {dark ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button className="pill-nav flex items-center gap-2 py-1 pl-1 pr-3 transition-transform hover:-translate-y-px active:scale-95" onClick={() => setProfile(true)} aria-label="Open your profile" title="Your profile">
+            <Avatar user={user} size={30} />
+            <span className="hidden max-w-[8rem] truncate text-sm text-fg lg:inline">{user?.displayName || user?.username}</span>
           </button>
         </div>
       </header>
 
       <UpdateBanner />
+      <ProfileModal open={profile} onClose={() => setProfile(false)} />
 
       <main key={location.pathname} className="page-in relative mx-auto w-full min-w-0 max-w-6xl px-4 pt-8 md:px-8">
         <Outlet />
@@ -83,7 +86,7 @@ export default function Layout() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] transition-all duration-200 active:scale-95 ${isActive ? 'bg-white/90 text-[#2b1a78]' : 'text-zinc-200'}`
+              `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] transition-all duration-200 active:scale-95 ${isActive ? 'bg-surface/25 text-fg' : 'text-muted'}`
             }
           >
             <Icon size={17} />
@@ -96,10 +99,10 @@ export default function Layout() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-start justify-between gap-2 rounded-2xl border bg-[#2a1a74]/90 p-3 text-sm backdrop-blur-md ${
-              t.tone === 'bad' ? 'border-blood/50 text-red-100' : t.tone === 'good' ? 'border-signal/50 text-emerald-100' : 'border-white/25 text-zinc-50'
+            className={`pointer-events-auto flex items-start justify-between gap-2 rounded-2xl border p-3 text-sm text-fg shadow-lg backdrop-blur-md ${
+              t.tone === 'bad' ? 'border-blood/50' : t.tone === 'good' ? 'border-signal/50' : 'border-edge/25'
             }`}
-            style={{ animation: 'rise 0.35s cubic-bezier(.2,.7,.2,1) both' }}
+            style={{ background: 'var(--toast)', animation: 'rise 0.35s cubic-bezier(.2,.7,.2,1) both' }}
           >
             {t.text}
             <button onClick={() => dismiss(t.id)} aria-label="Dismiss">

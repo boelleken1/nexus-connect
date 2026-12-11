@@ -27,22 +27,18 @@ class SlidingWindowLimiter:
 
 
 PAGE_CSP = (
-    "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; "
-    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; "
-    "img-src 'self' data: https://*.googleusercontent.com; "
-    "connect-src 'self' ws: wss: https://accounts.google.com; "
-    "frame-src https://accounts.google.com; form-action 'self'; "
+    "default-src 'self'; script-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: https://*.googleusercontent.com https://cdn.discordapp.com; "
+    "connect-src 'self' ws: wss:; "
+    "frame-src 'none'; form-action 'self'; "
     "frame-ancestors 'none'; base-uri 'self'"
 )
 
 LOGIN_PATHS = (
     "/api/auth/login",
     "/api/agent/login",
-    "/api/auth/sso/login",
-    "/api/auth/sso/nonce",
-    "/api/auth/register",
-    "/api/auth/verify-email",
-    "/api/auth/resend-code",
+    "/api/agent/pair/redeem",
     "/api/setup",
 )
 
@@ -61,7 +57,9 @@ class RateLimitMiddleware:
             return
         ip = scope["client"][0] if scope.get("client") else "unknown"
         path = scope["path"]
-        if path in LOGIN_PATHS or path.startswith("/api/auth/oauth/"):
+        if path == "/api/auth/username-available":
+            bucket, limit = "check", 90
+        elif path in LOGIN_PATHS or path.startswith("/api/auth/oauth/"):
             bucket, limit = "login", self.login
         else:
             bucket, limit = "api", self.general

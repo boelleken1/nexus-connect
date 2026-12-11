@@ -63,8 +63,8 @@ class Controller:
         self.state = state
         self.ui.set_connection(state, detail)
 
-    async def login(self, username: str, password: str):
-        result = await self.api.login(username, password)
+    async def login(self, username: str, password: str, code: str = ""):
+        result = await (self.api.pair(code) if code else self.api.login(username, password))
         self.session_ended = None
         return result
 

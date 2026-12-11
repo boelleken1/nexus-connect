@@ -63,8 +63,8 @@ class World:
         self.web = self.web_headers(self.username)
 
     def make_user(self, name: str, role: str) -> dict:
-        r = self.http.post("/api/auth/users", json={"username": name, "password": USER_PASSWORD, "role": role}, headers=self.dev)
-        assert r.status_code == 201, r.text
+        r = self.http.post("/__test/make-user", json={"username": name, "password": USER_PASSWORD, "role": role})
+        assert r.status_code == 200, r.text
         return r.json()
 
     def web_headers(self, name: str) -> dict:

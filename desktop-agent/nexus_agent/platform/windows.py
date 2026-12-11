@@ -4,6 +4,7 @@ import sys
 import time
 from ctypes import wintypes
 
+from nexus_agent.detect import is_roblox_window, mentions_roblox
 from nexus_agent.platform.base import ClipboardError, GameWindow
 
 CF_UNICODETEXT = 13
@@ -31,6 +32,25 @@ SCAN_CODES = {
 SCAN_V = 0x2F
 CLIPBOARD_RETRIES = 12
 CLIPBOARD_RETRY_DELAY = 0.05
+
+
+TH32CS_SNAPPROCESS = 0x2
+INVALID_HANDLE = ctypes.c_void_p(-1).value
+
+
+class PROCESSENTRY32W(ctypes.Structure):
+    _fields_ = [
+        ("dwSize", wintypes.DWORD),
+        ("cntUsage", wintypes.DWORD),
+        ("th32ProcessID", wintypes.DWORD),
+        ("th32DefaultHeapID", ctypes.c_size_t),
+        ("th32ModuleID", wintypes.DWORD),
+        ("cntThreads", wintypes.DWORD),
+        ("th32ParentProcessID", wintypes.DWORD),
+        ("pcPriClassBase", wintypes.LONG),
+        ("dwFlags", wintypes.DWORD),
+        ("szExeFile", wintypes.WCHAR * 260),
+    ]
 
 
 class KEYBDINPUT(ctypes.Structure):
@@ -86,6 +106,8 @@ class _Win32:
         u.GetWindowTextLengthW.restype = ctypes.c_int
         u.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
         u.GetWindowTextW.restype = ctypes.c_int
+        u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        u.GetClassNameW.restype = ctypes.c_int
         u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
         u.GetWindowThreadProcessId.restype = wintypes.DWORD
         u.GetForegroundWindow.argtypes = []
@@ -123,6 +145,12 @@ class _Win32:
         k.CloseHandle.restype = wintypes.BOOL
         k.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
         k.QueryFullProcessImageNameW.restype = wintypes.BOOL
+        k.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        k.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+        k.Process32FirstW.restype = wintypes.BOOL
+        k.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+        k.Process32NextW.restype = wintypes.BOOL
         k.GetCurrentThreadId.argtypes = []
         k.GetCurrentThreadId.restype = wintypes.DWORD
         k.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
@@ -170,37 +198,77 @@ class WindowsPlatform:
         finally:
             k.CloseHandle(handle)
 
-    def find_game(self) -> GameWindow | None:
+    def _class(self, hwnd) -> str:
+        buffer = ctypes.create_unicode_buffer(256)
+        self._w.user32.GetClassNameW(hwnd, buffer, 256)
+        return buffer.value
+
+    def _snapshot_names(self) -> dict[int, str]:
+        k = self._w.kernel32
+        names: dict[int, str] = {}
+        snapshot = k.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if not snapshot or int(snapshot) == INVALID_HANDLE:
+            return names
+        try:
+            entry = PROCESSENTRY32W()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+            more = k.Process32FirstW(snapshot, ctypes.byref(entry))
+            while more:
+                names[int(entry.th32ProcessID)] = entry.szExeFile
+                more = k.Process32NextW(snapshot, ctypes.byref(entry))
+        finally:
+            k.CloseHandle(snapshot)
+        return names
+
+    def _scan(self) -> list[tuple[GameWindow, str, bool]]:
         u = self._w.user32
-        names = {n.lower() for n in self._config.game_process_names}
-        needle = (self._config.game_title_contains or "").lower()
-        found: list[GameWindow] = []
+        needle = self._config.game_title_contains or "Roblox"
+        configured = self._config.game_process_names
+        rows: list[tuple[GameWindow, str, bool]] = []
+        snapshot: dict[int, str] | None = None
 
         def visit(hwnd, _lparam):
+            nonlocal snapshot
             try:
                 if not u.IsWindowVisible(hwnd):
                     return True
                 title = self._title(hwnd)
-                if not title or (needle and needle not in title.lower()):
+                window_class = self._class(hwnd)
+                if not title and window_class != "WINDOWSCLIENT":
                     return True
                 pid = wintypes.DWORD(0)
                 u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
                 process = self._process(pid.value)
-                if process.lower() in names:
-                    found.append(GameWindow(int(hwnd or 0), title, int(pid.value), process))
+                if not process:
+                    if snapshot is None:
+                        snapshot = self._snapshot_names()
+                    process = snapshot.get(int(pid.value), "")
+                window = GameWindow(int(hwnd or 0), title, int(pid.value), process or "")
+                rows.append((window, window_class, is_roblox_window(title, window_class, process, configured, needle)))
             except Exception:
                 return True
             return True
 
         callback = self._w.enum_proc(visit)
         u.EnumWindows(callback, 0)
+        return rows
+
+    def find_game(self) -> GameWindow | None:
+        found = [w for w, _cls, ok in self._scan() if ok]
         if not found:
             return None
-        foreground = u.GetForegroundWindow()
+        foreground = int(self._w.user32.GetForegroundWindow() or 0)
         for window in found:
-            if window.handle == int(foreground or 0):
+            if window.handle == foreground:
                 return window
         return found[0]
+
+    def describe_windows(self) -> list[str]:
+        lines = []
+        for window, window_class, ok in self._scan():
+            if ok or mentions_roblox(window.title, window_class, window.process):
+                lines.append(f"{'MATCH' if ok else 'seen '}  title='{window.title}'  class={window_class}  program={window.process or 'unknown'}")
+        return lines
 
     def _still_game(self, window: GameWindow) -> bool:
         u = self._w.user32

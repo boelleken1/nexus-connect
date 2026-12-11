@@ -1,10 +1,45 @@
 const KEY = 'nexus.token'
 
-export const tokenStore = {
-  get: () => sessionStorage.getItem(KEY),
-  set: (t: string) => sessionStorage.setItem(KEY, t),
-  clear: () => sessionStorage.removeItem(KEY),
+function store(): Storage | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
 }
+
+let memoryToken: string | null = null
+
+export const tokenStore = {
+  get: () => {
+    try {
+      return store()?.getItem(KEY) ?? memoryToken
+    } catch {
+      return memoryToken
+    }
+  },
+  set: (t: string) => {
+    memoryToken = t
+    try {
+      store()?.setItem(KEY, t)
+    } catch {
+      return
+    }
+  },
+  clear: () => {
+    memoryToken = null
+    try {
+      store()?.removeItem(KEY)
+    } catch {
+      return
+    }
+  },
+  key: KEY,
+}
+
+export const IS_PWA =
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
 
 export class ApiError extends Error {
   status: number
@@ -24,6 +59,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  if (IS_PWA) headers['X-Nexus-App'] = 'pwa'
   let res: Response
   try {
     res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -36,7 +72,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     try {
       const j = await res.json()
       if (typeof j.detail === 'string') detail = j.detail
-      else if (Array.isArray(j.detail)) detail = j.detail.map((d: { msg: string }) => d.msg).join('; ')
+      else if (Array.isArray(j.detail)) detail = 'Some of the details you entered are not valid. Check the fields and try again.'
     } catch {
       detail = res.statusText || 'Request failed'
     }
@@ -57,10 +93,11 @@ export const api = {
 export const errText = (e: unknown) => (e instanceof Error ? e.message : 'The request failed. Check your connection and try again.')
 
 export const IN_APP = typeof navigator !== 'undefined' && navigator.userAgent.includes('NexusConnectApp/')
+export const IN_APP_OR_PWA = IN_APP || IS_PWA
 
 export const friendly = (e: unknown) => {
   const text = errText(e)
-  if (text === 'app_required') return 'Open Nexus Connect in the desktop app. Only the owner can use it in a browser.'
+  if (text === 'app_required') return 'Open Nexus Connect in its app: the Windows app, or the app installed on your phone. Only the owner can use it in a normal browser.'
   if (text === 'email_not_verified') return 'Confirm your email first. Enter the code we sent you.'
   return text
 }

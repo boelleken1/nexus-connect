@@ -97,6 +97,17 @@ class ApiClient:
         user = data.get("user") or {}
         return LoginResult(user.get("username", username), user.get("role", ""), int(data.get("countdownSeconds", 10)))
 
+    async def pair(self, code: str) -> LoginResult:
+        data = await self._request(
+            "POST",
+            "/api/agent/pair/redeem",
+            {"code": code, "agentId": self.agent_id, "hostname": self.hostname, "version": self.version},
+            auth=False,
+        )
+        self._store_token(data)
+        user = data.get("user") or {}
+        return LoginResult(user.get("username", ""), user.get("role", ""), int(data.get("countdownSeconds", 10)))
+
     async def refresh(self) -> None:
         self._store_token(await self._request("POST", "/api/agent/refresh", {}))
 

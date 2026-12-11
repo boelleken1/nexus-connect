@@ -7,11 +7,11 @@ export const STATUSES: BroadcastStatus[] = ['pending', 'countdown', 'prepared', 
 
 const STATUS_TONE: Record<BroadcastStatus, string> = {
   pending: 'text-candle border-candle/45',
-  countdown: 'text-accent-soft border-accent/60',
-  prepared: 'text-wisp border-wisp/50',
+  countdown: 'text-accent border-accent/60',
+  prepared: 'text-brand-soft border-brand/50',
   sent: 'text-signal border-signal/45',
   failed: 'text-blood border-blood/45',
-  cancelled: 'text-zinc-500 border-line line-through decoration-zinc-600',
+  cancelled: 'text-faint border-edge/30 line-through',
 }
 
 export const STATUS_LABEL: Record<BroadcastStatus, string> = {
@@ -51,7 +51,7 @@ export function Panel({
     <section className={`glass p-4 md:p-5 ${className}`}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-base font-semibold text-zinc-100">{title}</h2>}
+          {title && <h2 className="text-base font-semibold text-fg">{title}</h2>}
           {action}
         </div>
       )}
@@ -62,7 +62,7 @@ export function Panel({
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-8 text-sm text-zinc-400" role="status">
+    <div className="flex items-center gap-2 py-8 text-sm text-muted" role="status">
       <Loader2 className="animate-spin text-accent" size={16} /> {label}
     </div>
   )
@@ -71,7 +71,7 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
 export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="space-y-1 py-6">
-      <p className="text-sm font-medium text-zinc-200">{title}</p>
+      <p className="text-sm font-medium text-fg">{title}</p>
       {hint && <p className="muted max-w-md">{hint}</p>}
       {action && <div className="pt-2">{action}</div>}
     </div>
@@ -80,25 +80,25 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
 
 export function ErrorBox({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-blood/50 bg-blood/10 p-3 text-sm text-red-100" role="alert">
+    <div className="flex items-start gap-2 rounded-xl border border-blood/50 bg-blood/10 p-3 text-sm text-fg" role="alert">
       <AlertTriangle size={16} className="mt-0.5 shrink-0" /> <span>{message}</span>
     </div>
   )
 }
 
 export function Notice({ tone, children }: { tone: 'warn' | 'info'; children: ReactNode }) {
-  const c = tone === 'warn' ? 'border-candle/35 bg-candle/10 text-yellow-50' : 'border-signal/30 bg-signal/10 text-emerald-50'
+  const c = tone === 'warn' ? 'border-candle/40 bg-candle/10 text-fg' : 'border-signal/35 bg-signal/10 text-fg'
   return <div className={`rounded-xl border p-3 text-sm ${c}`}>{children}</div>
 }
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1a0f55]/70 p-4 backdrop-blur-sm sm:items-center" style={{ animation: 'fade 0.2s ease both' }} onClick={onClose}>
-      <div className="glass max-h-[90vh] w-full max-w-md overflow-y-auto !bg-[#3a2793] p-5" style={{ animation: 'rise 0.3s cubic-bezier(.2,.7,.2,1) both' }} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm sm:items-center" style={{ animation: 'fade 0.2s ease both' }} onClick={onClose}>
+      <div className="glass max-h-[90vh] w-full max-w-md overflow-y-auto p-5" style={{ background: 'var(--toast)', animation: 'rise 0.3s cubic-bezier(.2,.7,.2,1) both' }} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-zinc-100">{title}</h2>
-          <button className="text-zinc-400 hover:text-white" onClick={onClose} aria-label="Close">
+          <h2 className="font-semibold text-fg">{title}</h2>
+          <button className="text-muted hover:text-fg" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -112,11 +112,11 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 py-2">
       <span>
-        <span className="block text-sm text-zinc-100">{label}</span>
+        <span className="block text-sm text-fg">{label}</span>
         {hint && <span className="muted">{hint}</span>}
       </span>
       <input type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="relative h-6 w-11 shrink-0 rounded-full border border-white/25 bg-white/10 transition-colors duration-200 after:absolute after:left-0.5 after:top-0.5 after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:transition-transform after:duration-200 after:content-[''] peer-checked:bg-[#efe6ff] peer-checked:after:translate-x-5 peer-checked:after:bg-[#2b1a78] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white" />
+      <span className="relative h-6 w-11 shrink-0 rounded-full border border-edge/25 bg-surface/10 transition-colors duration-200 after:absolute after:left-0.5 after:top-0.5 after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow after:transition-transform after:duration-200 after:content-[''] peer-checked:border-transparent peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand" />
     </label>
   )
 }
@@ -141,6 +141,7 @@ export function PasswordInput({
   minLength,
   required = true,
   placeholder,
+  invalid,
 }: {
   id: string
   value: string
@@ -149,31 +150,79 @@ export function PasswordInput({
   minLength?: number
   required?: boolean
   placeholder?: string
+  invalid?: boolean
 }) {
   const [shown, setShown] = useState(false)
+  const missing = minLength ? minLength - value.length : 0
   return (
-    <div className="relative">
-      <input
-        id={id}
-        type={shown ? 'text' : 'password'}
-        className="input !pr-11"
-        autoComplete={autoComplete}
-        minLength={minLength}
-        required={required}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <button
-        type="button"
-        className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/15 hover:text-white"
-        onClick={() => setShown((v) => !v)}
-        aria-label={shown ? 'Hide password' : 'Show password'}
-        aria-pressed={shown}
-        title={shown ? 'Hide password' : 'Show password'}
-      >
-        {shown ? <EyeOff size={17} /> : <Eye size={17} />}
-      </button>
+    <div>
+      <div className="relative">
+        <input
+          id={id}
+          type={shown ? 'text' : 'password'}
+          className="input !pr-11"
+          autoComplete={autoComplete}
+          required={required}
+          placeholder={placeholder}
+          value={value}
+          aria-invalid={invalid || undefined}
+          aria-describedby={minLength ? `${id}-count` : undefined}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <button
+          type="button"
+          className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface/15 hover:text-fg"
+          onClick={() => setShown((v) => !v)}
+          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-pressed={shown}
+          title={shown ? 'Hide password' : 'Show password'}
+        >
+          {shown ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </div>
+      {minLength ? (
+        <p id={`${id}-count`} className={`mt-1 text-xs ${value && missing <= 0 ? 'text-signal' : 'text-muted'}`} aria-live="polite">
+          {!value
+            ? `Use at least ${minLength} characters.`
+            : missing > 0
+              ? `${missing} more character${missing === 1 ? '' : 's'} needed (${value.length} of ${minLength}).`
+              : 'Long enough.'}
+        </p>
+      ) : null}
     </div>
+  )
+}
+
+export function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: ReactNode; error?: string | null; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p className="mt-1 text-xs text-blood" role="alert">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="mt-1 text-xs text-muted">{hint}</p>
+      ) : null}
+    </div>
+  )
+}
+
+export function Avatar({ user, size = 32 }: { user: { username: string; displayName?: string | null; avatar?: string | null } | null; size?: number }) {
+  const name = user?.displayName || user?.username || '?'
+  if (user?.avatar) {
+    return <img src={user.avatar} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+  }
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center rounded-full font-medium text-white"
+      style={{ width: size, height: size, fontSize: size * 0.42, background: 'linear-gradient(145deg, #a305f5, #5a00a3)' }}
+      aria-hidden="true"
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   )
 }

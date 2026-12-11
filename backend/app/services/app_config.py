@@ -7,7 +7,6 @@ SSO_ID = "sso"
 SECRETS_ID = "secrets"
 UPDATES_ID = "updates"
 SETUP_ID = "setup"
-MAIL_ID = "mail"
 COMMAND_ID = "command"
 ACCESS_ID = "access"
 MAX_ID_LENGTH = 200
@@ -36,9 +35,8 @@ async def get_sso(db, settings: Settings) -> dict:
     doc = await db.appConfig.find_one({"_id": SSO_ID}) or {}
     return {
         "googleClientId": doc.get("googleClientId") or settings.google_client_id,
-        "microsoftClientId": doc.get("microsoftClientId"),
-        "microsoftClientSecret": doc.get("microsoftClientSecret"),
-        "microsoftRedirectUri": doc.get("microsoftRedirectUri"),
+        "googleClientSecret": doc.get("googleClientSecret"),
+        "googleRedirectUri": doc.get("googleRedirectUri"),
         "discordClientId": doc.get("discordClientId"),
         "discordClientSecret": doc.get("discordClientSecret"),
         "discordRedirectUri": doc.get("discordRedirectUri"),
@@ -75,61 +73,26 @@ KEEP = object()
 
 async def save_sso(
     db,
-    google: str | None,
     allow_signup: bool,
+    google_id: str | None = None,
+    google_secret=KEEP,
+    google_redirect: str | None = None,
     discord_id: str | None = None,
     discord_secret=KEEP,
     discord_redirect: str | None = None,
-    microsoft_id: str | None = None,
-    microsoft_secret=KEEP,
-    microsoft_redirect: str | None = None,
 ) -> None:
     values = {
-        "googleClientId": clean_id(google, "Google client ID"),
         "allowSignup": allow_signup,
+        "googleClientId": clean_id(google_id, "Google client ID"),
+        "googleRedirectUri": clean_redirect(google_redirect, "Google redirect URL"),
         "discordClientId": clean_id(discord_id, "Discord client ID"),
         "discordRedirectUri": clean_redirect(discord_redirect, "Discord redirect URL"),
-        "microsoftClientId": clean_id(microsoft_id, "Microsoft application ID"),
-        "microsoftRedirectUri": clean_redirect(microsoft_redirect, "Microsoft redirect URL"),
     }
+    if google_secret is not KEEP:
+        values["googleClientSecret"] = clean_id(google_secret, "Google client secret")
     if discord_secret is not KEEP:
         values["discordClientSecret"] = clean_id(discord_secret, "Discord client secret")
-    if microsoft_secret is not KEEP:
-        values["microsoftClientSecret"] = clean_id(microsoft_secret, "Microsoft client secret")
     await db.appConfig.update_one({"_id": SSO_ID}, {"$set": values}, upsert=True)
-
-
-async def get_mail(db) -> dict:
-    doc = await db.appConfig.find_one({"_id": MAIL_ID}) or {}
-    return {
-        "host": doc.get("host"),
-        "port": int(doc.get("port") or 587),
-        "user": doc.get("user"),
-        "password": doc.get("password"),
-        "sender": doc.get("sender"),
-        "tls": bool(doc["tls"]) if "tls" in doc else True,
-    }
-
-
-def mail_ready(mail: dict) -> bool:
-    return bool(mail["host"] and mail["sender"])
-
-
-async def save_mail(db, host, port, user, password, sender, tls) -> None:
-    values = {
-        "host": clean_id(host, "Mail server"),
-        "port": int(port or 587),
-        "user": (user or "").strip() or None,
-        "sender": (sender or "").strip() or None,
-        "tls": bool(tls),
-    }
-    if values["sender"] and "@" not in values["sender"]:
-        raise ConfigError("The sender must be an email address")
-    if not (1 <= values["port"] <= 65535):
-        raise ConfigError("The mail port is not valid")
-    if password is not KEEP:
-        values["password"] = password or None
-    await db.appConfig.update_one({"_id": MAIL_ID}, {"$set": values}, upsert=True)
 
 
 async def get_command(db) -> str:

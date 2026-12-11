@@ -21,16 +21,34 @@ def admin(client):
     return bearer(login_token(client, "devuser", OWNER_PASSWORD))
 
 
-def make_user(client, headers, username="alice", role="viewer", email="alice@example.com", password=USER_PASSWORD, confirm=None):
+def make_user(client, headers=None, username="alice", role="viewer", email="alice@example.com", password=USER_PASSWORD, confirm=None):
     limiter.clear()
-    body = {"username": username, "password": password, "role": role}
-    if email:
-        body["email"] = email
-    if confirm:
-        body["confirmPassword"] = confirm
-    r = client.post("/api/auth/users", headers=headers, json=body)
-    assert r.status_code == 201, r.text
-    return r.json()
+
+    async def create():
+        from datetime import datetime, timezone
+
+        from app.database import get_db
+        from app.utils.security import hash_password
+
+        doc = {
+            "username": username,
+            "usernameLower": username.lower(),
+            "passwordHash": await hash_password(password),
+            "hasPassword": True,
+            "identities": [],
+            "role": role,
+            "disabled": False,
+            "emailVerified": True,
+            "createdAt": datetime.now(timezone.utc),
+            "lastLoginAt": None,
+        }
+        if email:
+            doc.update(email=email, emailLower=email.lower())
+        res = await get_db().users.insert_one(doc)
+        return str(res.inserted_id)
+
+    uid = client.portal.call(create)
+    return {"id": uid, "username": username, "role": role, "email": email}
 
 
 def user_headers(client, username="alice", password=USER_PASSWORD):

@@ -261,23 +261,49 @@ def find_shell_browser() -> Path | None:
     return None
 
 
+def profile_in_use(profile: Path) -> bool:
+    lock = profile / "lockfile"
+    if not lock.exists():
+        return False
+    try:
+        with open(lock, "rb"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+SHELL_PROCESS: dict = {}
+
+
+def app_window_open(directory: Path) -> bool:
+    proc = SHELL_PROCESS.get("proc")
+    if proc is not None and proc.poll() is None:
+        return True
+    return profile_in_use(directory / "shell-profile")
+
+
 def open_app_window(url: str, directory: Path) -> bool:
     browser = find_shell_browser()
     if browser is None:
         return False
     profile = directory / "shell-profile"
     profile.mkdir(parents=True, exist_ok=True)
+    if app_window_open(directory):
+        return True
     command = [
         str(browser),
         f"--app={url}",
         f"--user-data-dir={profile}",
         f"--user-agent=Mozilla/5.0 NexusConnectApp/{app_version()}",
+        "--window-size=1180,780",
         "--no-first-run",
         "--no-default-browser-check",
         "--disable-features=Translate",
     ]
     try:
-        subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        SHELL_PROCESS["proc"] = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         log.exception("could not open the app window")
         return False

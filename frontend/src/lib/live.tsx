@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { api, errText, tokenStore } from './api'
+import { IS_PWA, api, errText, tokenStore } from './api'
 import { useAuth } from './auth'
 import type { AgentStatus, Broadcast, Preset, SettingsPatch, UserSettings } from './types'
 
@@ -140,7 +140,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     const connect = () => {
       setWsState('connecting')
       const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-      ws = new WebSocket(`${proto}://${location.host}/ws`)
+      ws = new WebSocket(`${proto}://${location.host}/ws${IS_PWA ? '?app=pwa' : ''}`)
       ws.onopen = () => ws?.send(JSON.stringify({ type: 'auth', token: tokenStore.get() }))
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data) as WsMessage

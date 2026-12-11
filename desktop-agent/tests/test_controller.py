@@ -422,3 +422,31 @@ def test_stale_and_invalid_jobs_are_skipped_locally():
 def test_web_login_still_works_alongside_agent(world):
     r = httpx.post(world.url + "/api/auth/login", json={"username": world.username, "password": USER_PASSWORD}, headers={"User-Agent": "NexusConnectApp/test"})
     assert r.status_code == 200
+
+
+def test_pairing_code_signs_the_agent_in_once(world):
+    async def scenario():
+        issued = world.http.post("/api/agent/pair", headers=world.web)
+        assert issued.status_code == 200, issued.text
+        code = issued.json()["code"]
+        assert len(code) == 9 and code[4] == "-"
+        api = ApiClient(world.url, str(uuid.uuid4()), "PC", __version__)
+        result = await api.pair(code.lower())
+        assert result.username == world.username
+        again = ApiClient(world.url, str(uuid.uuid4()), "PC", __version__)
+        with pytest.raises(ApiError) as bad:
+            await again.pair(code)
+        assert bad.value.status == 401
+        with pytest.raises(ApiError):
+            await again.pair("ZZZZ-ZZZZ")
+        await api.aclose()
+        await again.aclose()
+
+    run(scenario())
+
+
+def test_pairing_needs_the_broadcaster_role(world):
+    viewer = f"viewer{world.tag}"
+    world.make_user(viewer, "viewer")
+    headers = world.web_headers(viewer)
+    assert world.http.post("/api/agent/pair", headers=headers).status_code == 403

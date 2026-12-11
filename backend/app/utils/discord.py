@@ -2,7 +2,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from app.utils.oidc import Identity
+from app.utils.identity import Identity, ProviderError
 
 AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 TOKEN_URL = "https://discord.com/api/oauth2/token"
@@ -10,8 +10,7 @@ USER_URL = "https://discord.com/api/users/@me"
 SCOPE = "identify email"
 
 
-class DiscordError(Exception):
-    pass
+DiscordError = ProviderError
 
 
 def authorize_url(client_id: str, redirect_uri: str, state: str) -> str:

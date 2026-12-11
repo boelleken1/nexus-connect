@@ -4,7 +4,9 @@ Prepares broadcasts for Emergency Hamburg on your own PC. **It never runs a comm
 
 ## What it does
 
-1. Sign in with the same account you use on the Nexus Connect website (broadcaster role or higher). The agent gets its own token that cannot call the web API.
+1. Connect the agent. On the website open Settings, Desktop agent pairing, press **Get a pairing code** (broadcaster or higher) and type the code into the agent. This works for Google and Discord accounts, which have no password. Accounts with a password can still sign in with it via "Use a password instead". The agent gets its own token that cannot call the web API.
+
+**Roblox not detected?** Press **Check Roblox** in the agent. It lists the windows it sees and why each one did or did not match. The agent only reads window titles, window classes and process names. It never touches the game.
 2. When you press Run on a broadcast, the backend checks your role and the command setting and that your agent is online, then pushes a job over `/ws/agent`.
 3. The agent claims it, checks that a Roblox window exists, and shows a 10 second countdown with a **Cancel** button. Cancelling in the window or in the web app stops the job immediately and nothing is copied.
 4. After the countdown it copies the command to the clipboard and brings Roblox to the front. The broadcast shows as **prepared**, not sent.

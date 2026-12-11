@@ -1,13 +1,11 @@
 export type Role = 'viewer' | 'broadcaster' | 'admin' | 'owner'
 export type BroadcastStatus = 'pending' | 'countdown' | 'prepared' | 'sent' | 'failed' | 'cancelled'
-export type SsoProvider = 'google' | 'microsoft' | 'discord'
+export type SsoProvider = 'google' | 'discord'
 
 export interface AuthProviders {
-  google: { clientId: string } | null
-  microsoft: { configured: boolean } | null
+  google: { configured: boolean } | null
   discord: { configured: boolean } | null
   signup: boolean
-  emailSignup: boolean
   appOnly: boolean
   inApp: boolean
 }
@@ -20,6 +18,8 @@ export interface User {
   providers?: SsoProvider[]
   hasPassword?: boolean
   role: Role
+  displayName?: string | null
+  avatar?: string | null
   disabled?: boolean
   lastLoginAt?: string | null
 }
@@ -77,4 +77,13 @@ export interface UpdateInfo {
   notes: string | null
   publishedAt: string | null
   error: string | null
+}
+
+export interface Invite {
+  id: string
+  email: string
+  role: Role
+  invitedByName: string | null
+  createdAt: string | null
+  emailed: boolean
 }

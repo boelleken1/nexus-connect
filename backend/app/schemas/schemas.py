@@ -21,6 +21,7 @@ def check_password(value: str) -> str:
     return value
 
 
+USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 
 
@@ -44,43 +45,9 @@ class LoginRequest(StrictModel):
     password: str = Field(min_length=1, max_length=128)
 
 
-class RegisterRequest(StrictModel):
-    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
-    email: str = Field(max_length=254)
-    password: str = Field(max_length=128)
-
-    _password = field_validator("password")(check_password)
-
-    @field_validator("email")
-    @classmethod
-    def _email(cls, v: str) -> str:
-        checked = check_email(v)
-        if not checked:
-            raise ValueError("Enter a valid email address")
-        return checked
-
-
-class VerifyRequest(StrictModel):
-    email: str = Field(max_length=254)
-    code: str = Field(pattern=r"^[0-9]{6}$")
-
-
-class ResendRequest(StrictModel):
-    email: str = Field(max_length=254)
-
-
-class SsoNonceRequest(StrictModel):
-    provider: Literal["google"]
-
-
-class SsoRequest(StrictModel):
-    provider: Literal["google"]
-    idToken: str = Field(min_length=20, max_length=8192)
-    nonce: str = Field(min_length=16, max_length=128)
-
-
 class OAuthStart(StrictModel):
     purpose: Literal["login", "link"] = "login"
+    redirectUri: str | None = Field(default=None, max_length=300)
 
 
 class OAuthCallback(StrictModel):
@@ -95,24 +62,51 @@ class PasswordChange(StrictModel):
     _check = field_validator("newPassword")(check_password)
 
 
-class UserCreate(StrictModel):
-    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
-    password: str = Field(max_length=128)
-    email: str | None = Field(default=None, max_length=254)
-    role: Role = "viewer"
-    confirmPassword: str | None = Field(default=None, max_length=128)
+ManagedRole = Literal["viewer", "broadcaster", "admin"]
 
-    _check = field_validator("password")(check_password)
-    _email = field_validator("email")(check_email)
+
+class InviteCreate(StrictModel):
+    email: str = Field(max_length=254)
+    role: ManagedRole = "viewer"
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        checked = check_email(v)
+        if not checked:
+            raise ValueError("Enter a valid email address")
+        return checked
 
 
 class UserUpdate(StrictModel):
-    email: str | None = Field(default=None, max_length=254)
-    role: Role | None = None
+    role: ManagedRole | None = None
     disabled: bool | None = None
-    confirmPassword: str | None = Field(default=None, max_length=128)
 
-    _email = field_validator("email")(check_email)
+
+AVATAR_PATTERN = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
+MAX_AVATAR_CHARS = 140_000
+
+
+class ProfileUpdate(StrictModel):
+    displayName: str | None = Field(default=None, max_length=40)
+    avatar: str | None = Field(default=None, max_length=MAX_AVATAR_CHARS)
+
+    @field_validator("displayName")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = clean_text(v)
+        return v or None
+
+    @field_validator("avatar")
+    @classmethod
+    def _avatar(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        if not AVATAR_PATTERN.match(v):
+            raise ValueError("The picture must be a PNG, JPEG or WebP image")
+        return v
 
 
 class TransferOwnership(StrictModel):
@@ -175,6 +169,18 @@ AgentFailCode = Literal[
     "internal_error",
     "other",
 ]
+
+
+class AgentPairRedeem(StrictModel):
+    code: str = Field(min_length=8, max_length=16)
+    agentId: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")
+    hostname: str = Field(min_length=1, max_length=64)
+    version: str = Field(default="unknown", max_length=32)
+
+    @field_validator("hostname", "version")
+    @classmethod
+    def _clean(cls, v: str) -> str:
+        return clean_text(v)
 
 
 class AgentLogin(StrictModel):

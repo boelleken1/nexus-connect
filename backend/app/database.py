@@ -34,6 +34,8 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
         "emailLower", unique=True, partialFilterExpression={"emailLower": {"$type": "string"}}
     )
     await db.ssoNonces.create_index("expiresAt", expireAfterSeconds=0)
+    await db.invites.create_index("emailLower", unique=True)
+    await db.agentPairs.create_index("expiresAt", expireAfterSeconds=0)
     await db.broadcasts.create_index("senderId")
     await db.broadcasts.create_index("status")
     await db.broadcasts.create_index([("createdAt", DESCENDING)])

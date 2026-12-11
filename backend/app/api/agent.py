@@ -1,4 +1,6 @@
-from datetime import datetime, timezone
+import hashlib
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -6,11 +8,12 @@ from app.api.auth import check_credentials, revoke, user_out
 from app.config import get_settings
 from app.database import get_db
 from app.dependencies import client_ip, get_agents
-from app.middleware.auth import agent_user, current_user
+from app.middleware.auth import agent_user, current_user, require_role
 from app.models.constants import ROLE_RANK
-from app.schemas.schemas import AgentCancel, AgentFail, AgentLogin, AgentPrepared
+from app.schemas.schemas import AgentCancel, AgentFail, AgentLogin, AgentPairRedeem, AgentPrepared
 from app.services.agent_service import job_out
 from app.utils.audit import audit
+from app.utils.mongo import to_oid
 from app.utils.security import create_token
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
@@ -25,20 +28,27 @@ def issue(user: dict, agent_id: str):
     return create_token(str(user["_id"]), user["role"], get_settings(), scope="agent", agent_id=agent_id)
 
 
-@router.post("/login")
-async def login(body: AgentLogin, request: Request, agents=Depends(get_agents)):
-    db = get_db()
-    ip = client_ip(request)
-    user = await check_credentials(db, body.username, body.password, ip, source="agent")
+PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+PAIR_SECONDS = 600
+
+
+def pair_key(code: str) -> str:
+    clean = "".join(ch for ch in code.upper() if ch.isalnum())
+    return hashlib.sha256(f"{get_settings().jwt_secret}:pair:{clean}".encode()).hexdigest()
+
+
+async def start_agent_session(db, user: dict, agent_id: str, hostname: str, version: str, ip: str | None, agents, how: str) -> dict:
+    if user.get("disabled"):
+        raise HTTPException(status_code=403, detail="This account is disabled")
     if ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
         await audit(db, str(user["_id"]), "agent.login_denied", meta={"role": user["role"]}, ip=ip)
         raise HTTPException(status_code=403, detail="Your role cannot send broadcasts, so it cannot use the desktop agent")
-    existing = await db.agents.find_one({"_id": body.agentId}, {"userId": 1})
+    existing = await db.agents.find_one({"_id": agent_id}, {"userId": 1})
     if existing and existing["userId"] != str(user["_id"]):
         raise HTTPException(status_code=409, detail="This agent installation is registered to a different account")
-    token, expires = issue(user, body.agentId)
-    await agents.register(user, body.agentId, body.hostname, body.version)
-    await audit(db, str(user["_id"]), "agent.login", body.agentId[:8], {"hostname": body.hostname}, ip)
+    token, expires = issue(user, agent_id)
+    await agents.register(user, agent_id, hostname, version)
+    await audit(db, str(user["_id"]), "agent.login", agent_id[:8], {"hostname": hostname, "how": how}, ip)
     return {
         "accessToken": token,
         "expiresAt": expires,
@@ -46,6 +56,42 @@ async def login(body: AgentLogin, request: Request, agents=Depends(get_agents)):
         "user": user_out(user),
         "countdownSeconds": get_settings().agent_countdown_seconds,
     }
+
+
+@router.post("/pair")
+async def create_pair_code(request: Request, user: dict = Depends(require_role("broadcaster"))):
+    db = get_db()
+    await db.agentPairs.delete_many({"userId": str(user["_id"])})
+    raw = "".join(secrets.choice(PAIR_ALPHABET) for _ in range(8))
+    expires = datetime.now(timezone.utc) + timedelta(seconds=PAIR_SECONDS)
+    await db.agentPairs.insert_one({"_id": pair_key(raw), "userId": str(user["_id"]), "expiresAt": expires})
+    await audit(db, str(user["_id"]), "agent.pair_code", ip=client_ip(request))
+    return {"code": f"{raw[:4]}-{raw[4:]}", "expiresInSeconds": PAIR_SECONDS}
+
+
+@router.post("/pair/redeem")
+async def redeem_pair_code(body: AgentPairRedeem, request: Request, agents=Depends(get_agents)):
+    db = get_db()
+    ip = client_ip(request)
+    stored = await db.agentPairs.find_one_and_delete({"_id": pair_key(body.code)})
+    expires = stored.get("expiresAt") if stored else None
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if not stored or expires is None or expires < datetime.now(timezone.utc):
+        await audit(db, None, "agent.pair_failed", ip=ip)
+        raise HTTPException(status_code=401, detail="That pairing code is wrong or has expired. Get a new one in Nexus Connect, Settings")
+    user = await db.users.find_one({"_id": to_oid(stored["userId"])})
+    if not user:
+        raise HTTPException(status_code=401, detail="That pairing code is wrong or has expired. Get a new one in Nexus Connect, Settings")
+    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "pairing")
+
+
+@router.post("/login")
+async def login(body: AgentLogin, request: Request, agents=Depends(get_agents)):
+    db = get_db()
+    ip = client_ip(request)
+    user = await check_credentials(db, body.username, body.password, ip, source="agent")
+    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "password")
 
 
 @router.post("/refresh")

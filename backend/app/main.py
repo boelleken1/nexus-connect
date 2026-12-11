@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -91,6 +92,38 @@ async def lifespan(app: FastAPI):
         await close_db()
 
 
+FIELD_RULES = {
+    "username": "Username must be 3 to 32 characters and use only letters, numbers, dots, dashes or underscores, with no spaces.",
+    "password": "Password must be at least 12 characters.",
+    "newPassword": "The new password must be at least 12 characters.",
+    "email": "Enter a valid email address, like name@example.com.",
+    "code": "The code is exactly 6 digits, numbers only.",
+    "message": "The message must be 1 to 400 characters on a single line.",
+    "title": "The title must be 1 to 60 characters.",
+    "template": "The command must be 1 to 300 characters.",
+    "displayName": "The display name can be at most 40 characters.",
+    "avatar": "The picture is too large or is not a PNG, JPEG or WebP image.",
+}
+
+
+def describe_validation(errors: list[dict]) -> str:
+    parts: list[str] = []
+    for err in errors:
+        loc = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path")]
+        field = loc[-1] if loc else "request"
+        if err.get("type") == "value_error":
+            text = str(err.get("msg", "")).removeprefix("Value error, ")
+        elif err.get("type") == "missing":
+            text = f"The {field} is required."
+        elif err.get("type") == "extra_forbidden":
+            text = f"The field {field} is not allowed."
+        else:
+            text = FIELD_RULES.get(field, f"The {field} is not valid.")
+        if text not in parts:
+            parts.append(text)
+    return " ".join(parts) or "The request is not valid."
+
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
@@ -130,6 +163,11 @@ app.add_middleware(
 
 for module in (health, auth, setup_api, admin, broadcasts, presets, history, settings_api, agent, updates_api):
     app.include_router(module.router)
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": describe_validation(exc.errors())})
+
+
 app.include_router(agent.web_router)
 app.include_router(ws_router)
 

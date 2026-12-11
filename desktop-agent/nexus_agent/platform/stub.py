@@ -10,6 +10,9 @@ class UnsupportedPlatform:
     def find_game(self) -> GameWindow | None:
         return None
 
+    def describe_windows(self) -> list[str]:
+        return []
+
     def focus(self, window: GameWindow) -> bool:
         return False
 

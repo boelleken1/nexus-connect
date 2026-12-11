@@ -10,6 +10,9 @@ import '@fontsource/outfit/latin-500.css'
 import '@fontsource/outfit/latin-600.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './index.css'
+import { applyTheme, storedTheme } from './lib/theme'
+
+applyTheme(storedTheme())
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

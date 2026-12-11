@@ -75,8 +75,8 @@ export default function BroadcastPage() {
           <h1>Broadcast</h1>
           <p className="muted">Pick a broadcast and press Run. Your desktop agent does the rest.</p>
         </div>
-        <span className={`pill-nav flex items-center gap-2 px-3 py-1.5 text-xs ${agent.connected ? 'text-emerald-100' : 'text-zinc-200'}`}>
-          <Monitor size={15} className={agent.connected ? 'text-signal' : 'text-zinc-400'} />
+        <span className={`pill-nav flex items-center gap-2 px-3 py-1.5 text-xs ${agent.connected ? 'text-signal' : 'text-fg'}`}>
+          <Monitor size={15} className={agent.connected ? 'text-signal' : 'text-muted'} />
           {agent.connected ? 'Agent connected' : 'Agent offline'}
         </span>
       </div>
@@ -96,7 +96,7 @@ export default function BroadcastPage() {
               <StatusBadge status={active.status} />
               <span className="muted text-xs">{fmt(active.createdAt)}</span>
             </div>
-            <p className="min-w-0 break-words text-zinc-100">{active.message}</p>
+            <p className="min-w-0 break-words text-fg">{active.message}</p>
             <p className="muted break-words">{active.statusDetail}</p>
             <ol className="muted list-decimal space-y-1 pl-5 text-xs">
               <li>The agent counts down, then brings Roblox to the front and copies the command.</li>
@@ -118,11 +118,11 @@ export default function BroadcastPage() {
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {presets.map((p) => (
-              <li key={p.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-white/20 bg-white/5 p-4">
+              <li key={p.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-edge/20 bg-surface/5 p-4">
                 <div className="min-w-0">
-                  <p className="break-words font-medium text-white">{p.title}</p>
-                  <p className="mt-1 break-words text-sm text-zinc-300">{p.message}</p>
-                  <p className="mt-2 break-all font-mono text-[11px] text-zinc-400">{preview(template, p.message)}</p>
+                  <p className="break-words font-medium text-fg">{p.title}</p>
+                  <p className="mt-1 break-words text-sm text-muted">{p.message}</p>
+                  <p className="mt-2 break-all font-mono text-[11px] text-muted">{preview(template, p.message)}</p>
                 </div>
                 {broadcaster && (
                   <div className="flex items-center justify-between gap-2">
@@ -144,9 +144,9 @@ export default function BroadcastPage() {
         <Panel title="Write a new broadcast">
           <form onSubmit={runNew} className="space-y-3">
             <div>
-              <label htmlFor="msg" className="mb-1.5 block text-sm text-zinc-300">Message</label>
+              <label htmlFor="msg" className="mb-1.5 block text-sm text-muted">Message</label>
               <textarea id="msg" className="input min-h-[88px] resize-y" maxLength={MAX} value={message} onChange={(e) => setMessage(e.target.value.replace(/[\r\n]+/g, ' '))} required />
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <span className="min-w-0 break-all font-mono">{preview(template, message.trim())}</span>
                 <span>{message.length}/{MAX}</span>
               </div>
@@ -157,7 +157,7 @@ export default function BroadcastPage() {
               </button>
               <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2 sm:justify-end">
                 <div className="min-w-0 flex-1 sm:max-w-[14rem]">
-                  <label htmlFor="ttl" className="mb-1 block text-xs text-zinc-400">Name (to save it)</label>
+                  <label htmlFor="ttl" className="mb-1 block text-xs text-muted">Name (to save it)</label>
                   <input id="ttl" className="input !py-2" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
                 </div>
                 <button type="button" className="btn" disabled={busy !== null || !message.trim() || !title.trim()} onClick={() => void save()}>
@@ -177,7 +177,7 @@ export default function BroadcastPage() {
             {recent.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm text-zinc-100">{b.message}</p>
+                  <p className="break-words text-sm text-fg">{b.message}</p>
                   <p className="muted break-words text-xs">{b.senderName}, {fmt(b.createdAt)}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
