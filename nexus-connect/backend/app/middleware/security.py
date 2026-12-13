@@ -39,6 +39,7 @@ LOGIN_PATHS = (
     "/api/auth/login",
     "/api/agent/login",
     "/api/agent/pair/redeem",
+    "/api/agent/resume",
     "/api/setup",
 )
 

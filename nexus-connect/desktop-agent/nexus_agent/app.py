@@ -11,6 +11,7 @@ from nexus_agent.config import AgentConfig, config_dir, load_config, save_config
 from nexus_agent.controller import Controller
 from nexus_agent.hotkeys import HotkeyError, parse_hotkey
 from nexus_agent.platform import create_platform
+from nexus_agent.secret import clear_key, load_key, save_key
 from nexus_agent.urls import UrlError, normalize_server_url
 
 log = logging.getLogger("nexus_agent")
@@ -24,6 +25,7 @@ class AgentApp:
         self.loop = asyncio.new_event_loop()
         self.controller: Controller | None = None
         self._task: asyncio.Future | None = None
+        self._forget = False
         self._thread = threading.Thread(target=self._run_loop, name="nexus-agent-loop", daemon=True)
         self._thread.start()
         self.ui = ui_factory(self)
@@ -80,38 +82,63 @@ class AgentApp:
             save_config(self.config)
         except OSError:
             pass
+        self._forget = False
         self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password, code), self.loop)
 
-    async def _session(self, url: str, username: str, password: str, code: str = "") -> None:
+    def auto_resume(self) -> None:
+        key = load_key()
+        if not key or not self.config.server_url or (self._task is not None and not self._task.done()):
+            return
+        try:
+            url = normalize_server_url(self.config.server_url, self.config.allow_insecure_http)
+        except UrlError:
+            return
+        self._forget = False
+        self.ui.set_connection("connecting", "Signing in with this computer's saved sign-in")
+        self._task = asyncio.run_coroutine_threadsafe(self._session(url, "", "", "", key), self.loop)
+
+    async def _session(self, url: str, username: str, password: str, code: str = "", resume_key: str = "") -> None:
         api = ApiClient(url, self.config.agent_id, socket.gethostname(), __version__)
         controller = Controller(self.config, self.platform, self.ui, api)
         self.controller = controller
         try:
-            result = await controller.login(username, password, code)
+            result = await controller.login(username, password, code, resume_key)
         except ApiError as exc:
-            self.ui.login_finished(False, exc.detail if exc.status in (400, 401, 403, 422, 429) else f"Server said: {exc.detail}")
+            if resume_key and exc.status in (401, 403):
+                clear_key()
+                self.ui.login_finished(False, f"{exc.detail}. Type a new pairing code to connect again.")
+            else:
+                self.ui.login_finished(False, exc.detail if exc.status in (400, 401, 403, 422, 429) else f"Server said: {exc.detail}")
             await api.aclose()
             self.controller = None
             return
         except NetworkError:
-            self.ui.login_finished(False, "Cannot reach the server. Check the address and your connection.")
+            self.ui.login_finished(False, "Cannot reach the server. Check the address and your connection, then press Sign in.")
             await api.aclose()
             self.controller = None
             return
+        if api.device_key:
+            if save_key(api.device_key):
+                self.ui.notify("This computer is remembered. Next time the agent signs in by itself.", "ok")
+            else:
+                self.ui.notify("Could not save the sign-in on this computer, so you will need a new code next time.", "info")
         self.ui.login_finished(True)
         self.ui.notify(f"Signed in as {result.username}", "ok")
         try:
             await controller.run()
         finally:
             try:
-                await api.logout()
+                await api.logout(self._forget)
             except Exception:
                 pass
+            if self._forget:
+                clear_key()
             await api.aclose()
             self.controller = None
             self.ui.signed_out()
 
     def on_logout(self) -> None:
+        self._forget = True
         controller = self.controller
         if controller is not None:
             controller.request_shutdown()
@@ -164,6 +191,7 @@ def main() -> int:
 
     app = AgentApp(config, platform, make_ui)
     try:
+        app.auto_resume()
         app.ui.run()
     finally:
         app.loop.call_soon_threadsafe(app.loop.stop)

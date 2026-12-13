@@ -31,6 +31,7 @@ class ApiClient:
         self.hostname = hostname[:64] or "windows-pc"
         self.version = version
         self.token: str | None = None
+        self.device_key: str | None = None
         self.expires_at: datetime | None = None
         self.issued_at: datetime | None = None
         self._offset = timedelta(0)
@@ -80,13 +81,18 @@ class ApiClient:
         self._note_time(data)
         return data
 
-    async def login(self, username: str, password: str) -> LoginResult:
+    def _keep_key(self, data: dict) -> None:
+        key = data.get("deviceKey")
+        self.device_key = key if isinstance(key, str) and key else None
+
+    async def login(self, username: str, password: str, remember: bool = False) -> LoginResult:
         data = await self._request(
             "POST",
             "/api/agent/login",
             {
                 "username": username,
                 "password": password,
+                "remember": remember,
                 "agentId": self.agent_id,
                 "hostname": self.hostname,
                 "version": self.version,
@@ -94,14 +100,27 @@ class ApiClient:
             auth=False,
         )
         self._store_token(data)
+        self._keep_key(data)
         user = data.get("user") or {}
         return LoginResult(user.get("username", username), user.get("role", ""), int(data.get("countdownSeconds", 10)))
 
-    async def pair(self, code: str) -> LoginResult:
+    async def pair(self, code: str, remember: bool = False) -> LoginResult:
         data = await self._request(
             "POST",
             "/api/agent/pair/redeem",
-            {"code": code, "agentId": self.agent_id, "hostname": self.hostname, "version": self.version},
+            {"code": code, "remember": remember, "agentId": self.agent_id, "hostname": self.hostname, "version": self.version},
+            auth=False,
+        )
+        self._store_token(data)
+        self._keep_key(data)
+        user = data.get("user") or {}
+        return LoginResult(user.get("username", ""), user.get("role", ""), int(data.get("countdownSeconds", 10)))
+
+    async def resume(self, key: str) -> LoginResult:
+        data = await self._request(
+            "POST",
+            "/api/agent/resume",
+            {"deviceKey": key, "agentId": self.agent_id, "hostname": self.hostname, "version": self.version},
             auth=False,
         )
         self._store_token(data)
@@ -111,8 +130,8 @@ class ApiClient:
     async def refresh(self) -> None:
         self._store_token(await self._request("POST", "/api/agent/refresh", {}))
 
-    async def logout(self) -> None:
-        await self._request("POST", "/api/agent/logout", {})
+    async def logout(self, forget: bool = False) -> None:
+        await self._request("POST", "/api/agent/logout?forget=true" if forget else "/api/agent/logout", {})
         self.token = None
 
     async def list_jobs(self) -> list[Job]:

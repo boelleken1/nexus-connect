@@ -173,6 +173,19 @@ AgentFailCode = Literal[
 
 class AgentPairRedeem(StrictModel):
     code: str = Field(min_length=8, max_length=16)
+    remember: bool = False
+    agentId: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")
+    hostname: str = Field(min_length=1, max_length=64)
+    version: str = Field(default="unknown", max_length=32)
+
+    @field_validator("hostname", "version")
+    @classmethod
+    def _clean(cls, v: str) -> str:
+        return clean_text(v)
+
+
+class AgentResume(StrictModel):
+    deviceKey: str = Field(min_length=20, max_length=128)
     agentId: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")
     hostname: str = Field(min_length=1, max_length=64)
     version: str = Field(default="unknown", max_length=32)
@@ -186,6 +199,7 @@ class AgentPairRedeem(StrictModel):
 class AgentLogin(StrictModel):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=128)
+    remember: bool = False
     agentId: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")
     hostname: str = Field(min_length=1, max_length=64)
     version: str = Field(default="unknown", max_length=32)

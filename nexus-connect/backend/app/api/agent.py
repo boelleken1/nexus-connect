@@ -10,7 +10,7 @@ from app.database import get_db
 from app.dependencies import client_ip, get_agents
 from app.middleware.auth import agent_user, current_user, require_role
 from app.models.constants import ROLE_RANK
-from app.schemas.schemas import AgentCancel, AgentFail, AgentLogin, AgentPairRedeem, AgentPrepared
+from app.schemas.schemas import AgentCancel, AgentFail, AgentLogin, AgentPairRedeem, AgentPrepared, AgentResume
 from app.services.agent_service import job_out
 from app.utils.audit import audit
 from app.utils.mongo import to_oid
@@ -30,6 +30,26 @@ def issue(user: dict, agent_id: str):
 
 PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 PAIR_SECONDS = 600
+DEVICE_DAYS = 90
+
+
+def device_hash(key: str) -> str:
+    return hashlib.sha256(f"{get_settings().jwt_secret}:device:{key}".encode()).hexdigest()
+
+
+async def remember_device(db, user: dict, agent_id: str) -> str:
+    key = secrets.token_urlsafe(32)
+    await db.agentDevices.delete_many({"agentId": agent_id})
+    await db.agentDevices.insert_one(
+        {
+            "_id": device_hash(key),
+            "userId": str(user["_id"]),
+            "agentId": agent_id,
+            "createdAt": datetime.now(timezone.utc),
+            "expiresAt": datetime.now(timezone.utc) + timedelta(days=DEVICE_DAYS),
+        }
+    )
+    return key
 
 
 def pair_key(code: str) -> str:
@@ -37,7 +57,7 @@ def pair_key(code: str) -> str:
     return hashlib.sha256(f"{get_settings().jwt_secret}:pair:{clean}".encode()).hexdigest()
 
 
-async def start_agent_session(db, user: dict, agent_id: str, hostname: str, version: str, ip: str | None, agents, how: str) -> dict:
+async def start_agent_session(db, user: dict, agent_id: str, hostname: str, version: str, ip: str | None, agents, how: str, remember: bool = False) -> dict:
     if user.get("disabled"):
         raise HTTPException(status_code=403, detail="This account is disabled")
     if ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
@@ -49,13 +69,16 @@ async def start_agent_session(db, user: dict, agent_id: str, hostname: str, vers
     token, expires = issue(user, agent_id)
     await agents.register(user, agent_id, hostname, version)
     await audit(db, str(user["_id"]), "agent.login", agent_id[:8], {"hostname": hostname, "how": how}, ip)
-    return {
+    out = {
         "accessToken": token,
         "expiresAt": expires,
         "serverTime": server_time(),
         "user": user_out(user),
         "countdownSeconds": get_settings().agent_countdown_seconds,
     }
+    if remember:
+        out["deviceKey"] = await remember_device(db, user, agent_id)
+    return out
 
 
 @router.post("/pair")
@@ -83,7 +106,23 @@ async def redeem_pair_code(body: AgentPairRedeem, request: Request, agents=Depen
     user = await db.users.find_one({"_id": to_oid(stored["userId"])})
     if not user:
         raise HTTPException(status_code=401, detail="That pairing code is wrong or has expired. Get a new one in Nexus Connect, Settings")
-    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "pairing")
+    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "pairing", body.remember)
+
+
+@router.post("/resume")
+async def resume(body: AgentResume, request: Request, agents=Depends(get_agents)):
+    db = get_db()
+    ip = client_ip(request)
+    stored = await db.agentDevices.find_one({"_id": device_hash(body.deviceKey)})
+    expires = stored.get("expiresAt") if stored else None
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    user = await db.users.find_one({"_id": to_oid(stored["userId"])}) if stored else None
+    if not stored or stored["agentId"] != body.agentId or not user or expires is None or expires < datetime.now(timezone.utc):
+        await audit(db, None, "agent.resume_failed", ip=ip)
+        raise HTTPException(status_code=401, detail="This computer is no longer remembered. Pair it again with a new code")
+    await db.agentDevices.update_one({"_id": stored["_id"]}, {"$set": {"expiresAt": datetime.now(timezone.utc) + timedelta(days=DEVICE_DAYS)}})
+    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "resume")
 
 
 @router.post("/login")
@@ -91,7 +130,7 @@ async def login(body: AgentLogin, request: Request, agents=Depends(get_agents)):
     db = get_db()
     ip = client_ip(request)
     user = await check_credentials(db, body.username, body.password, ip, source="agent")
-    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "password")
+    return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "password", body.remember)
 
 
 @router.post("/refresh")
@@ -104,9 +143,11 @@ async def refresh(request: Request, user: dict = Depends(agent_user)):
 
 
 @router.post("/logout", status_code=204)
-async def logout(request: Request, user: dict = Depends(agent_user), agents=Depends(get_agents)):
+async def logout(request: Request, forget: bool = False, user: dict = Depends(agent_user), agents=Depends(get_agents)):
     db = get_db()
     await revoke(db, user)
+    if forget:
+        await db.agentDevices.delete_many({"agentId": user["_aid"]})
     await agents.agent_hub.drop_user(str(user["_id"]))
     await agents.set_connected(str(user["_id"]), user["_aid"], False)
     await audit(db, str(user["_id"]), "agent.logout", user["_aid"][:8], ip=client_ip(request))

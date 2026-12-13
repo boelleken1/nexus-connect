@@ -377,42 +377,6 @@ def label(parent, text, fg=TEXT, size=10, bold=False, wrap=380, font=None):
     return tk.Label(parent, text=text, bg=CRYPT, fg=fg, font=font or (FONT, size, "bold" if bold else "normal"), wraplength=wrap, justify="left")
 
 
-def choose_mode(directory: Path) -> dict | None:
-    import tkinter as tk
-
-    root, body = base_window("Nexus Connect", 400)
-    result: dict = {}
-    label(body, "How will you use Nexus Connect?", fg=ECTO, size=12, bold=True).pack(anchor="w", padx=14, pady=(12, 4))
-    label(body, "Host: you are the owner and this computer runs the server.\nJoin: someone else runs the server and you open it here.", fg=MUTED, size=9).pack(anchor="w", padx=14)
-    label(body, "Server address (Join only)", fg=MUTED, size=9).pack(anchor="w", padx=14, pady=(10, 0))
-    entry = tk.Entry(body, bg=VOID, fg=TEXT, insertbackground=TEXT, relief="flat", font=(FONT, 10), highlightthickness=1, highlightbackground=LINE, highlightcolor=EMBER)
-    entry.pack(fill="x", padx=14, ipady=5, pady=(2, 4))
-    error = label(body, "", fg=BLOOD, size=9)
-    error.pack(anchor="w", padx=14)
-
-    def host() -> None:
-        result.update(mode="host")
-        root.destroy()
-
-    def join() -> None:
-        try:
-            result.update(mode="join", url=clean_join_url(entry.get()))
-        except ValueError as exc:
-            error.configure(text=str(exc))
-            return
-        root.destroy()
-
-    row = tk.Frame(body, bg=CRYPT)
-    row.pack(anchor="w", padx=14, pady=(6, 0))
-    make_button(row, "Host", host, True).pack(side="left")
-    make_button(row, "Join", join).pack(side="left", padx=8)
-    root.mainloop()
-    if not result:
-        return None
-    save_shell(directory, result)
-    return result
-
-
 def run_host_window(stack: Stack, directory: Path) -> None:
     import tkinter as tk
 
@@ -461,16 +425,14 @@ def main() -> int:
     shell = load_shell(directory)
     if "--reset" in sys.argv:
         shell = {}
-    if not headless and shell.get("mode") not in ("host", "join"):
-        shell = choose_mode(directory) or {}
-        if not shell:
-            return 0
+        save_shell(directory, {})
+    if shell.get("url"):
+        shell["mode"] = "join"
     if shell.get("mode") == "join":
         try:
             return run_join(clean_join_url(shell.get("url", "")), directory)
         except ValueError:
-            save_shell(directory, {})
-            show_error("The saved server address is not valid. Start Nexus Connect again to choose again.")
+            show_error("The saved server address is not valid. Start Nexus Connect with --reset to use this computer as the server instead.")
             return 1
     preferred = int(os.environ.get("NEXUS_PORT", DEFAULT_PORT))
     if nexus_running(preferred):

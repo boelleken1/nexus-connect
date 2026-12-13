@@ -4,7 +4,7 @@ Prepares broadcasts for Emergency Hamburg on your own PC. **It never runs a comm
 
 ## What it does
 
-1. Connect the agent. On the website open Settings, Desktop agent pairing, press **Get a pairing code** (broadcaster or higher) and type the code into the agent. This works for Google and Discord accounts, which have no password. Accounts with a password can still sign in with it via "Use a password instead". The agent gets its own token that cannot call the web API.
+1. Connect the agent. On the website open Settings, Desktop agent pairing, press **Get a pairing code** (broadcaster or higher) and type the code into the agent. This works for Google and Discord accounts, which have no password. The code is needed only the first time: the agent then remembers this computer (the key is stored on this PC, encrypted for your Windows user, and kept 90 days from the last use). Press **Sign out** in the agent to forget the computer. Lowering or disabling the account's role stops it too. Accounts with a password can still sign in with it via "Use a password instead". The agent gets its own token that cannot call the web API.
 
 **Roblox not detected?** Press **Check Roblox** in the agent. It lists the windows it sees and why each one did or did not match. The agent only reads window titles, window classes and process names. It never touches the game.
 2. When you press Run on a broadcast, the backend checks your role and the command setting and that your agent is online, then pushes a job over `/ws/agent`.

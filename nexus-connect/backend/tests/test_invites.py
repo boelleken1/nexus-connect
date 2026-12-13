@@ -127,3 +127,43 @@ def test_installed_app_header_counts_as_the_app(client):
     ok = client.post("/api/auth/login", json={"username": "alice", "password": USER_PASSWORD}, headers={**other, "x-nexus-app": "pwa"})
     assert ok.status_code == 200
     assert bearer(ok.json()["accessToken"])
+
+
+def test_agent_can_be_remembered_and_forgotten(client):
+    h = admin(client)
+    make_user(client, h, "caster", "broadcaster", "caster@example.com")
+    uh = user_headers(client, "caster")
+    limiter.clear()
+    code = client.post("/api/agent/pair", headers=uh).json()["code"]
+    agent = {"agentId": "agent-1234-abcd", "hostname": "pc", "version": "1"}
+    limiter.clear()
+    paired = client.post("/api/agent/pair/redeem", json={"code": code, "remember": True, **agent})
+    assert paired.status_code == 200, paired.text
+    key = paired.json()["deviceKey"]
+    limiter.clear()
+    assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 200
+    limiter.clear()
+    assert client.post("/api/agent/resume", json={"deviceKey": key, **{**agent, "agentId": "other-1234-xxxx"}}).status_code == 401
+    limiter.clear()
+    assert client.post("/api/agent/resume", json={"deviceKey": "x" * 43, **agent}).status_code == 401
+    limiter.clear()
+    token = client.post("/api/agent/resume", json={"deviceKey": key, **agent}).json()["accessToken"]
+    limiter.clear()
+    assert client.post("/api/agent/logout?forget=true", headers=bearer(token)).status_code == 204
+    limiter.clear()
+    assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 401
+
+
+def test_remembered_agent_stops_when_the_role_is_lowered(client):
+    h = admin(client)
+    made = make_user(client, h, "caster", "broadcaster", "caster@example.com")
+    uh = user_headers(client, "caster")
+    limiter.clear()
+    code = client.post("/api/agent/pair", headers=uh).json()["code"]
+    agent = {"agentId": "agent-5678-abcd", "hostname": "pc", "version": "1"}
+    limiter.clear()
+    key = client.post("/api/agent/pair/redeem", json={"code": code, "remember": True, **agent}).json()["deviceKey"]
+    limiter.clear()
+    assert client.patch(f"/api/auth/users/{made['id']}", headers=h, json={"role": "viewer"}).status_code == 200
+    limiter.clear()
+    assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 403

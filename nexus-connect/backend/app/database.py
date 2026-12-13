@@ -36,6 +36,8 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.ssoNonces.create_index("expiresAt", expireAfterSeconds=0)
     await db.invites.create_index("emailLower", unique=True)
     await db.agentPairs.create_index("expiresAt", expireAfterSeconds=0)
+    await db.agentDevices.create_index("expiresAt", expireAfterSeconds=0)
+    await db.agentDevices.create_index("agentId")
     await db.broadcasts.create_index("senderId")
     await db.broadcasts.create_index("status")
     await db.broadcasts.create_index([("createdAt", DESCENDING)])

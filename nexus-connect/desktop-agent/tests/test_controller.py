@@ -450,3 +450,30 @@ def test_pairing_needs_the_broadcaster_role(world):
     world.make_user(viewer, "viewer")
     headers = world.web_headers(viewer)
     assert world.http.post("/api/agent/pair", headers=headers).status_code == 403
+
+
+def test_remembered_computer_signs_in_without_a_code(world, tmp_path):
+    from nexus_agent.secret import clear_key, load_key, save_key
+
+    async def scenario():
+        code = world.http.post("/api/agent/pair", headers=world.web).json()["code"]
+        agent_id = str(uuid.uuid4())
+        api = ApiClient(world.url, agent_id, "PC", __version__)
+        await api.pair(code, True)
+        assert api.device_key
+        assert save_key(api.device_key, tmp_path)
+        assert load_key(tmp_path) == api.device_key
+        second = ApiClient(world.url, agent_id, "PC", __version__)
+        result = await second.resume(load_key(tmp_path))
+        assert result.username == world.username and second.token
+        await second.logout(True)
+        third = ApiClient(world.url, agent_id, "PC", __version__)
+        with pytest.raises(ApiError) as bad:
+            await third.resume(api.device_key)
+        assert bad.value.status == 401
+        clear_key(tmp_path)
+        assert load_key(tmp_path) == ""
+        for c in (api, second, third):
+            await c.aclose()
+
+    run(scenario())

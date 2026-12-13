@@ -125,7 +125,7 @@ class TkUi:
         self.server = self._entry(form)
         self.server.pack(fill="x", ipady=5, pady=(2, 8))
         self.server.insert(0, settings.get("server_url", ""))
-        self._label(form, "Pairing code (easiest: get it in Nexus Connect, Settings)", fg=theme.MUTED, size=9).pack(anchor="w")
+        self._label(form, "Pairing code (first time only: Nexus Connect, Settings)", fg=theme.MUTED, size=9).pack(anchor="w")
         self.code = self._entry(form)
         self.code.pack(fill="x", ipady=5, pady=(2, 8))
         self.code.bind("<Return>", lambda _e: self._login())

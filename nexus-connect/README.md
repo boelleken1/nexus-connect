@@ -46,14 +46,9 @@ The layout works from 320 px wide. A phone counts as "the app" when installed to
 
 Click your avatar in the header: display name, a profile picture (resized in the browser), sign out.
 
-## Host or join, and "only in the app"
+## Starting the app
 
-On first start the Windows app asks **Host** or **Join**.
-
-- **Host**: you are the owner and this computer runs the server and database. The app opens in its own window. As owner you can also open the site in a normal browser.
-- **Join**: you enter the address the owner gave you and the app opens that server in its own window (an Edge or Chrome app window with a separate profile). Joining needs the host to be reachable from the internet, for example through a tunnel or a port forward. Nexus Connect does not set that up, and that step was not tested.
-
-By default everyone except owners must use the app: the server refuses other browsers with "app_required". The app window tells the server who it is through its user-agent. **This is a convenience check, not a security barrier**, because anyone who knows the marker can fake it. The owner can switch it off in Settings, App access. Nothing in this project tries to get around a school or work network filter.
+There is no Host/Join window. Nexus Connect starts this computer as the server. If a server address was saved earlier in `shell.json` (in the app's data folder), it opens that address instead. Start it with `--reset` to forget the saved address and host again.
 
 ## Install on Windows
 
