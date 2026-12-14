@@ -116,6 +116,20 @@ class ApiClient:
         user = data.get("user") or {}
         return LoginResult(user.get("username", ""), user.get("role", ""), int(data.get("countdownSeconds", 10)))
 
+<<<<<<< HEAD
+=======
+    async def local(self) -> LoginResult:
+        data = await self._request(
+            "POST",
+            "/api/agent/local",
+            {"agentId": self.agent_id, "hostname": self.hostname, "version": self.version},
+            auth=False,
+        )
+        self._store_token(data)
+        user = data.get("user") or {}
+        return LoginResult(user.get("username", ""), user.get("role", ""), int(data.get("countdownSeconds", 10)))
+
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
     async def resume(self, key: str) -> LoginResult:
         data = await self._request(
             "POST",

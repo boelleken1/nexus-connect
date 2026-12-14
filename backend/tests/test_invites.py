@@ -167,3 +167,36 @@ def test_remembered_agent_stops_when_the_role_is_lowered(client):
     assert client.patch(f"/api/auth/users/{made['id']}", headers=h, json={"role": "viewer"}).status_code == 200
     limiter.clear()
     assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 403
+<<<<<<< HEAD
+=======
+
+
+def test_agent_starts_on_the_server_computer_without_a_sign_in(client, monkeypatch):
+    from app.api import agent as agent_api
+
+    admin(client)
+    agent = {"agentId": "agent-9999-abcd", "hostname": "pc", "version": "1"}
+    limiter.clear()
+    assert client.post("/api/agent/local", json=agent).status_code == 403
+    monkeypatch.setattr(agent_api, "is_local_request", lambda request: True)
+    limiter.clear()
+    r = client.post("/api/agent/local", json=agent)
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["role"] == "owner" and r.json()["accessToken"]
+
+
+def test_local_start_refuses_forwarded_requests():
+    from starlette.requests import Request
+
+    from app.api.agent import is_local_request
+
+    def make(host, headers):
+        scope = {"type": "http", "client": (host, 1234), "headers": [(k.encode(), v.encode()) for k, v in headers.items()], "method": "POST", "path": "/", "query_string": b""}
+        return Request(scope)
+
+    assert is_local_request(make("127.0.0.1", {"host": "127.0.0.1:8080"}))
+    assert is_local_request(make("::1", {"host": "localhost:8080"}))
+    assert not is_local_request(make("127.0.0.1", {"host": "127.0.0.1:8080", "x-forwarded-for": "8.8.8.8"}))
+    assert not is_local_request(make("192.168.1.9", {"host": "192.168.1.5:8080"}))
+    assert not is_local_request(make("127.0.0.1", {"host": "example.com"}))
+>>>>>>> 1754911 (Nexus Connect v0.1.4)

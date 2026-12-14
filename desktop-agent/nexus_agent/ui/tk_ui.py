@@ -121,11 +121,19 @@ class TkUi:
 
         form = tk.Frame(body, bg=theme.CRYPT)
         form.pack(fill="x", padx=16)
+<<<<<<< HEAD
         self._label(form, "Server address", fg=theme.MUTED, size=9).pack(anchor="w")
         self.server = self._entry(form)
         self.server.pack(fill="x", ipady=5, pady=(2, 8))
         self.server.insert(0, settings.get("server_url", ""))
         self._label(form, "Pairing code (first time only: Nexus Connect, Settings)", fg=theme.MUTED, size=9).pack(anchor="w")
+=======
+        self._label(form, "Server address (leave it when Nexus Connect runs on this computer)", fg=theme.MUTED, size=9).pack(anchor="w")
+        self.server = self._entry(form)
+        self.server.pack(fill="x", ipady=5, pady=(2, 8))
+        self.server.insert(0, settings.get("server_url", "") or "http://127.0.0.1:8080")
+        self._label(form, "Pairing code (only for a server on another computer)", fg=theme.MUTED, size=9).pack(anchor="w")
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         self.code = self._entry(form)
         self.code.pack(fill="x", ipady=5, pady=(2, 8))
         self.code.bind("<Return>", lambda _e: self._login())

@@ -24,3 +24,47 @@ def is_roblox_window(title: str, window_class: str, process: str, configured_nam
 def mentions_roblox(title: str, window_class: str, process: str) -> bool:
     text = f"{title} {process}".lower()
     return "roblox" in text or window_class == ROBLOX_CLASS
+<<<<<<< HEAD
+=======
+
+
+HELPER_CLASS_PREFIXES = ("msctfime", "ime", "gdi+", "default ime", "tooltips")
+GRACE_SECONDS = 8.0
+
+
+def rank_process_window(visible: bool, title: str, window_class: str) -> int:
+    class_l = (window_class or "").lower()
+    if class_l.startswith(HELPER_CLASS_PREFIXES):
+        return 0
+    score = 1
+    if visible:
+        score += 4
+    if title:
+        score += 2
+    if "roblox" in (title or "").lower() or window_class == ROBLOX_CLASS:
+        score += 8
+    return score
+
+
+class Memory:
+    def __init__(self, grace: float = GRACE_SECONDS) -> None:
+        self.grace = grace
+        self.window = None
+        self.seen_at = 0.0
+
+    def update(self, found, now: float, still_running):
+        if found is not None:
+            self.window = found
+            self.seen_at = now
+            return found
+        if self.window is not None and now - self.seen_at <= self.grace:
+            try:
+                alive = still_running(self.window)
+            except Exception:
+                alive = False
+            if alive:
+                return self.window
+        if self.window is not None and now - self.seen_at > self.grace:
+            self.window = None
+        return None
+>>>>>>> 1754911 (Nexus Connect v0.1.4)

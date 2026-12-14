@@ -4,6 +4,10 @@ import os
 import socket
 import sys
 import threading
+<<<<<<< HEAD
+=======
+from urllib.parse import urlsplit
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 
 from nexus_agent import __version__
 from nexus_agent.api import ApiClient, ApiError, NetworkError
@@ -16,6 +20,10 @@ from nexus_agent.urls import UrlError, normalize_server_url
 
 log = logging.getLogger("nexus_agent")
 SHUTDOWN_WAIT_SECONDS = 6.0
+<<<<<<< HEAD
+=======
+DEFAULT_SERVER = "http://127.0.0.1:8080"
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 
 
 class AgentApp:
@@ -26,6 +34,10 @@ class AgentApp:
         self.controller: Controller | None = None
         self._task: asyncio.Future | None = None
         self._forget = False
+<<<<<<< HEAD
+=======
+        self._quit = False
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         self._thread = threading.Thread(target=self._run_loop, name="nexus-agent-loop", daemon=True)
         self._thread.start()
         self.ui = ui_factory(self)
@@ -73,6 +85,17 @@ class AgentApp:
         if code and len(code) != 8:
             self.ui.login_finished(False, "A pairing code has 8 letters and numbers, like ABCD-2345")
             return
+<<<<<<< HEAD
+=======
+        if not code and not username and not password and (urlsplit(url).hostname or "") in ("127.0.0.1", "localhost", "::1"):
+            self.config.server_url = url
+            try:
+                save_config(self.config)
+            except OSError:
+                pass
+            self.auto_start()
+            return
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         if not code and (not username or not password):
             self.ui.login_finished(False, "Enter the pairing code from Nexus Connect, or your email or username and password")
             return
@@ -83,6 +106,7 @@ class AgentApp:
         except OSError:
             pass
         self._forget = False
+<<<<<<< HEAD
         self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password, code), self.loop)
 
     def auto_resume(self) -> None:
@@ -98,19 +122,60 @@ class AgentApp:
         self._task = asyncio.run_coroutine_threadsafe(self._session(url, "", "", "", key), self.loop)
 
     async def _session(self, url: str, username: str, password: str, code: str = "", resume_key: str = "") -> None:
+=======
+        self._quit = False
+        self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password, code), self.loop)
+
+    def auto_start(self) -> None:
+        if self._task is not None and not self._task.done():
+            return
+        raw = self.config.server_url or DEFAULT_SERVER
+        try:
+            url = normalize_server_url(raw, self.config.allow_insecure_http)
+        except UrlError:
+            return
+        host = urlsplit(url).hostname or ""
+        local = host in ("127.0.0.1", "localhost", "::1")
+        key = "" if local else load_key()
+        if not local and not key:
+            return
+        self._forget = False
+        self._quit = False
+        self.ui.set_connection("connecting", "Starting")
+        self._task = asyncio.run_coroutine_threadsafe(self._auto_loop(url, key, local), self.loop)
+
+    async def _auto_loop(self, url: str, key: str, local: bool) -> None:
+        while not self._quit and not self._forget:
+            outcome = await self._session(url, "", "", "", key, local, True)
+            if outcome == "failed":
+                return
+            await asyncio.sleep(4.0 if outcome == "network" else 2.0)
+
+    async def _session(self, url: str, username: str, password: str, code: str = "", resume_key: str = "", local: bool = False, auto: bool = False) -> str:
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         api = ApiClient(url, self.config.agent_id, socket.gethostname(), __version__)
         controller = Controller(self.config, self.platform, self.ui, api)
         self.controller = controller
         try:
+<<<<<<< HEAD
             result = await controller.login(username, password, code, resume_key)
+=======
+            result = await controller.login(username, password, code, resume_key, local)
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         except ApiError as exc:
             if resume_key and exc.status in (401, 403):
                 clear_key()
                 self.ui.login_finished(False, f"{exc.detail}. Type a new pairing code to connect again.")
+<<<<<<< HEAD
+=======
+            elif local and exc.status in (403, 409):
+                self.ui.login_finished(False, f"{exc.detail}")
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
             else:
                 self.ui.login_finished(False, exc.detail if exc.status in (400, 401, 403, 422, 429) else f"Server said: {exc.detail}")
             await api.aclose()
             self.controller = None
+<<<<<<< HEAD
             return
         except NetworkError:
             self.ui.login_finished(False, "Cannot reach the server. Check the address and your connection, then press Sign in.")
@@ -124,6 +189,22 @@ class AgentApp:
                 self.ui.notify("Could not save the sign-in on this computer, so you will need a new code next time.", "info")
         self.ui.login_finished(True)
         self.ui.notify(f"Signed in as {result.username}", "ok")
+=======
+            return "failed"
+        except NetworkError:
+            if auto:
+                self.ui.set_connection("connecting", "Waiting for Nexus Connect to start. Open it on this computer.")
+            else:
+                self.ui.login_finished(False, "Cannot reach the server. Check the address and your connection, then press Sign in.")
+            await api.aclose()
+            self.controller = None
+            return "network"
+        if api.device_key:
+            if save_key(api.device_key):
+                self.ui.notify("This computer is remembered. Next time the agent signs in by itself.", "ok")
+        self.ui.login_finished(True)
+        self.ui.notify(f"Connected as {result.username}", "ok")
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         try:
             await controller.run()
         finally:
@@ -136,6 +217,10 @@ class AgentApp:
             await api.aclose()
             self.controller = None
             self.ui.signed_out()
+<<<<<<< HEAD
+=======
+        return "ended"
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 
     def on_logout(self) -> None:
         self._forget = True
@@ -144,6 +229,10 @@ class AgentApp:
             controller.request_shutdown()
 
     def on_quit(self) -> None:
+<<<<<<< HEAD
+=======
+        self._quit = True
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         controller = self.controller
         task = self._task
         if controller is not None:
@@ -191,7 +280,11 @@ def main() -> int:
 
     app = AgentApp(config, platform, make_ui)
     try:
+<<<<<<< HEAD
         app.auto_resume()
+=======
+        app.auto_start()
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         app.ui.run()
     finally:
         app.loop.call_soon_threadsafe(app.loop.stop)

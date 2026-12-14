@@ -1,11 +1,19 @@
 import asyncio
 import logging
 import random
+<<<<<<< HEAD
+=======
+import time
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 from datetime import timedelta
 from typing import Callable
 
 from nexus_agent.api import ApiClient, ApiError, NetworkError
 from nexus_agent.config import AgentConfig
+<<<<<<< HEAD
+=======
+from nexus_agent.detect import Memory
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 from nexus_agent.hotkeys import HotkeyError, parse_hotkey
 from nexus_agent.models import InvalidJob, Job, validate_command
 from nexus_agent.platform.base import ClipboardError, GamePlatform, GameWindow
@@ -58,13 +66,24 @@ class Controller:
         self._socket: AgentSocket | None = None
         self._tasks: list[asyncio.Task] = []
         self.session_ended: str | None = None
+<<<<<<< HEAD
+=======
+        self._memory = Memory()
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 
     def _set_state(self, state: str, detail: str = "") -> None:
         self.state = state
         self.ui.set_connection(state, detail)
 
+<<<<<<< HEAD
     async def login(self, username: str, password: str, code: str = "", resume_key: str = ""):
         if resume_key:
+=======
+    async def login(self, username: str, password: str, code: str = "", resume_key: str = "", local: bool = False):
+        if local:
+            result = await self.api.local()
+        elif resume_key:
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
             result = await self.api.resume(resume_key)
         elif code:
             result = await self.api.pair(code, True)
@@ -283,9 +302,17 @@ class Controller:
 
     def _game(self) -> GameWindow | None:
         try:
+<<<<<<< HEAD
             return self.platform.find_game()
         except Exception:
             return None
+=======
+            found = self.platform.find_game()
+        except Exception:
+            found = None
+        still = getattr(self.platform, "still_running", None) or (lambda window: False)
+        return self._memory.update(found, time.monotonic(), still)
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 
     async def _handle(self, job: Job) -> None:
         if self._shutdown:

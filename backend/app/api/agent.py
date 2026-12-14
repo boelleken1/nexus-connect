@@ -10,7 +10,11 @@ from app.database import get_db
 from app.dependencies import client_ip, get_agents
 from app.middleware.auth import agent_user, current_user, require_role
 from app.models.constants import ROLE_RANK
+<<<<<<< HEAD
 from app.schemas.schemas import AgentCancel, AgentFail, AgentLogin, AgentPairRedeem, AgentPrepared, AgentResume
+=======
+from app.schemas.schemas import AgentCancel, AgentFail, AgentLocal, AgentLogin, AgentPairRedeem, AgentPrepared, AgentResume
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 from app.services.agent_service import job_out
 from app.utils.audit import audit
 from app.utils.mongo import to_oid
@@ -109,6 +113,35 @@ async def redeem_pair_code(body: AgentPairRedeem, request: Request, agents=Depen
     return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "pairing", body.remember)
 
 
+<<<<<<< HEAD
+=======
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+def is_local_request(request: Request) -> bool:
+    peer = request.client.host if request.client else ""
+    if peer not in ("127.0.0.1", "::1"):
+        return False
+    if request.headers.get("x-forwarded-for") or request.headers.get("forwarded") or request.headers.get("x-real-ip"):
+        return False
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
+    return host in LOCAL_HOSTS
+
+
+@router.post("/local")
+async def local_start(body: AgentLocal, request: Request, agents=Depends(get_agents)):
+    db = get_db()
+    ip = client_ip(request)
+    if not is_local_request(request):
+        await audit(db, None, "agent.local_refused", ip=ip)
+        raise HTTPException(status_code=403, detail="Starting without a sign-in only works on the computer that runs Nexus Connect")
+    owner = await db.users.find_one({"role": "owner", "disabled": {"$ne": True}})
+    if not owner:
+        raise HTTPException(status_code=409, detail="Finish the first-time setup in Nexus Connect first")
+    return await start_agent_session(db, owner, body.agentId, body.hostname, body.version, ip, agents, "local")
+
+
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 @router.post("/resume")
 async def resume(body: AgentResume, request: Request, agents=Depends(get_agents)):
     db = get_db()

@@ -75,3 +75,20 @@ The dev server on port 5173 proxies `/api`, `/health` and `/ws` to the backend o
 - One backend process only: WebSocket and rate-limit state are in memory.
 - The Windows installer, the app window, and the GitHub workflow are unverified on a real Windows machine.
 - Real email delivery, Google/Discord sign-in and the host reachable from outside were not tested live.
+<<<<<<< HEAD
+=======
+
+## Agent on the same computer
+
+When Nexus Connect runs on the computer where you play, the desktop agent connects by itself. Start it and nothing else is needed: no pairing code and no password. It retries until the server is up. Because it trusts the local machine, it serves the owner's broadcasts only. A broadcaster who plays on another PC still uses a pairing code (Settings, Agent pairing).
+
+The agent remembers Roblox for a few seconds after a missed scan and falls back to finding the game window by process, so brief detection gaps no longer show "not found".
+
+## Signing up
+
+New accounts are open by default, so anyone can sign in with Google or Discord without linking first. The owner can close sign-up in Settings; an owner who closed it earlier must switch the toggle back on.
+
+## Startup animation
+
+The intro (`frontend/public/startup.mp4`) is rendered by `tools/startup-animation/render.py` from `logo.json` (vector-traced logo). Run `python render.py full out.mp4` for the 1920x1080, 60 fps master, or `python render.py stills 6.3 8.9` for preview frames. It has no sound track yet.
+>>>>>>> 1754911 (Nexus Connect v0.1.4)

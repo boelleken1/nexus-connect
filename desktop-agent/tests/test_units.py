@@ -91,3 +91,22 @@ def test_roblox_detection_covers_store_hidden_and_browser_cases():
     assert not is_roblox_window("", "Static", "RobloxPlayerBeta.exe", names, "Roblox")
     assert mentions_roblox("Roblox - Google Chrome", "x", "chrome.exe")
     assert not mentions_roblox("Notepad", "Notepad", "notepad.exe")
+<<<<<<< HEAD
+=======
+
+
+def test_roblox_is_kept_for_a_short_grace_period_when_one_scan_misses_it():
+    from nexus_agent.detect import Memory, rank_process_window
+    from nexus_agent.platform.base import GameWindow
+
+    window = GameWindow(10, "Roblox", 99, "RobloxPlayerBeta.exe")
+    memory = Memory(grace=8.0)
+    assert memory.update(window, 100.0, lambda w: True) is window
+    assert memory.update(None, 103.0, lambda w: True) is window
+    assert memory.update(None, 103.5, lambda w: False) is None
+    assert memory.update(window, 104.0, lambda w: True) is window
+    assert memory.update(None, 113.0, lambda w: True) is None
+    assert memory.update(None, 114.0, lambda w: True) is None
+    assert rank_process_window(True, "Roblox", "WINDOWSCLIENT") > rank_process_window(True, "", "SomethingElse")
+    assert rank_process_window(True, "x", "MSCTFIME UI") == 0
+>>>>>>> 1754911 (Nexus Connect v0.1.4)

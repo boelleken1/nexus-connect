@@ -17,6 +17,7 @@ function shrink(file: File): Promise<string> {
       reject(new Error('That picture is too large. Choose one under 8 MB.'))
       return
     }
+<<<<<<< HEAD
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => {
@@ -37,6 +38,30 @@ function shrink(file: File): Promise<string> {
       reject(new Error('That file could not be read as a picture.'))
     }
     img.src = url
+=======
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('That file could not be read as a picture.'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const side = Math.min(img.width, img.height)
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = SIZE
+        const ctx = canvas.getContext('2d')
+        if (!ctx || !side) {
+          reject(new Error('That file could not be read as a picture.'))
+          return
+        }
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, SIZE, SIZE)
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
+        resolve(canvas.toDataURL('image/jpeg', 0.86))
+      }
+      img.onerror = () => reject(new Error('That file could not be read as a picture.'))
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
   })
 }
 

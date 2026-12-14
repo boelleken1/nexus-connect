@@ -149,7 +149,11 @@ def test_unlinked_discord_user_refused_without_signup(client, fake_discord):
     state, _ = start(client)
     r = callback(client, state)
     assert r.status_code == 403
+<<<<<<< HEAD
     assert "Discord" in r.json()["detail"]
+=======
+    assert "closed" in r.json()["detail"]
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 
 
 def test_signup_creates_viewer_when_allowed(client, fake_discord):
@@ -200,3 +204,18 @@ def test_redirect_must_be_https_or_local(client):
         json={"allowSignup": False, "discordClientId": "1", "discordRedirectUri": "http://evil.example/cb"},
     )
     assert r.status_code == 422
+<<<<<<< HEAD
+=======
+
+
+def test_new_discord_user_without_a_verified_email_still_gets_an_account(client, fake_discord):
+    h = admin(client)
+    configure(client, h, allowSignup=True)
+    fake_discord["user"].update(email=None, verified=False, username="CoolPlayer")
+    state, _ = start(client)
+    r = callback(client, state)
+    assert r.status_code == 200, r.text
+    user = r.json()["user"]
+    assert user["role"] == "viewer" and user["username"].lower().startswith("coolplayer")
+    assert not user.get("email")
+>>>>>>> 1754911 (Nexus Connect v0.1.4)

@@ -4,7 +4,11 @@ import sys
 import time
 from ctypes import wintypes
 
+<<<<<<< HEAD
 from nexus_agent.detect import is_roblox_window, mentions_roblox
+=======
+from nexus_agent.detect import is_roblox_window, mentions_roblox, process_names, rank_process_window
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
 from nexus_agent.platform.base import ClipboardError, GameWindow
 
 CF_UNICODETEXT = 13
@@ -253,10 +257,55 @@ class WindowsPlatform:
         u.EnumWindows(callback, 0)
         return rows
 
+<<<<<<< HEAD
     def find_game(self) -> GameWindow | None:
         found = [w for w, _cls, ok in self._scan() if ok]
         if not found:
             return None
+=======
+    def _by_process(self) -> GameWindow | None:
+        u = self._w.user32
+        known = process_names(self._config.game_process_names)
+        snapshot = self._snapshot_names()
+        roblox_pids = {pid for pid, name in snapshot.items() if name.lower() in known}
+        if not roblox_pids:
+            return None
+        best: tuple[int, GameWindow] | None = None
+
+        def visit(hwnd, _lparam):
+            nonlocal best
+            try:
+                pid = wintypes.DWORD(0)
+                u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                if int(pid.value) not in roblox_pids:
+                    return True
+                rank = rank_process_window(bool(u.IsWindowVisible(hwnd)), self._title(hwnd), self._class(hwnd))
+                if rank <= 0:
+                    return True
+                window = GameWindow(int(hwnd or 0), self._title(hwnd), int(pid.value), snapshot.get(int(pid.value), ""))
+                if best is None or rank > best[0]:
+                    best = (rank, window)
+            except Exception:
+                return True
+            return True
+
+        callback = self._w.enum_proc(visit)
+        u.EnumWindows(callback, 0)
+        if best is not None and best[0] >= 5:
+            return best[1]
+        return None
+
+    def still_running(self, window: GameWindow) -> bool:
+        return self._still_game(window)
+
+    def find_game(self) -> GameWindow | None:
+        found = [w for w, _cls, ok in self._scan() if ok]
+        if not found:
+            try:
+                return self._by_process()
+            except Exception:
+                return None
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
         foreground = int(self._w.user32.GetForegroundWindow() or 0)
         for window in found:
             if window.handle == foreground:

@@ -39,23 +39,34 @@ export function Intro() {
     if (!visible) return
     introShown = true
     markSeen()
+<<<<<<< HEAD
     const t1 = window.setTimeout(() => setLeaving(true), 1500)
     const t2 = window.setTimeout(() => setVisible(false), 2100)
     return () => {
       window.clearTimeout(t1)
       window.clearTimeout(t2)
     }
+=======
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
   }, [visible])
 
   if (!visible) return null
 
+<<<<<<< HEAD
   const skip = () => {
     setLeaving(true)
     window.setTimeout(() => setVisible(false), 400)
+=======
+  const leave = () => {
+    if (leaving) return
+    setLeaving(true)
+    window.setTimeout(() => setVisible(false), 700)
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
   }
 
   return (
     <div
+<<<<<<< HEAD
       className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center"
       style={{
         background: 'linear-gradient(160deg, #4d0187 0%, #1e023b 70%, #0d0120 100%)',
@@ -78,6 +89,24 @@ export function Intro() {
           NEXUS CONNECT
         </p>
       </div>
+=======
+      className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-black"
+      style={{ opacity: leaving ? 0 : 1, transition: 'opacity 700ms ease' }}
+      onClick={leave}
+      onKeyDown={leave}
+      role="presentation"
+    >
+      <video
+        className="h-full w-full object-contain"
+        src="/startup.mp4"
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onEnded={leave}
+        onError={leave}
+      />
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
     </div>
   )
 }

@@ -40,6 +40,10 @@ LOGIN_PATHS = (
     "/api/agent/login",
     "/api/agent/pair/redeem",
     "/api/agent/resume",
+<<<<<<< HEAD
+=======
+    "/api/agent/local",
+>>>>>>> 1754911 (Nexus Connect v0.1.4)
     "/api/setup",
 )
 
