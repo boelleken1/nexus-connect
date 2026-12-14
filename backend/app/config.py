@@ -33,11 +33,7 @@ class Settings(BaseSettings):
     login_rate_limit_per_minute: int = Field(default=10, ge=1)
 
     google_client_id: str | None = None
-<<<<<<< HEAD
-    sso_allow_signup: bool = False
-=======
     sso_allow_signup: bool = True
->>>>>>> 1754911 (Nexus Connect v0.1.4)
     sso_nonce_ttl_seconds: int = Field(default=300, ge=30, le=3600)
 
     bootstrap_username: str | None = None

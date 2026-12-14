@@ -167,8 +167,6 @@ def test_remembered_agent_stops_when_the_role_is_lowered(client):
     assert client.patch(f"/api/auth/users/{made['id']}", headers=h, json={"role": "viewer"}).status_code == 200
     limiter.clear()
     assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 403
-<<<<<<< HEAD
-=======
 
 
 def test_agent_starts_on_the_server_computer_without_a_sign_in(client, monkeypatch):
@@ -199,4 +197,3 @@ def test_local_start_refuses_forwarded_requests():
     assert not is_local_request(make("127.0.0.1", {"host": "127.0.0.1:8080", "x-forwarded-for": "8.8.8.8"}))
     assert not is_local_request(make("192.168.1.9", {"host": "192.168.1.5:8080"}))
     assert not is_local_request(make("127.0.0.1", {"host": "example.com"}))
->>>>>>> 1754911 (Nexus Connect v0.1.4)

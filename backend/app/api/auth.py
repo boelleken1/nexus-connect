@@ -212,22 +212,6 @@ async def sign_in_identity(db, identity: ident.Identity, ip: str | None, request
         invite = None
         if identity.email and identity.email_verified:
             invite = await db.invites.find_one({"emailLower": identity.email.lower()})
-<<<<<<< HEAD
-        if not (identity.email and identity.email_verified and (sso["allowSignup"] or invite)):
-            await audit(db, None, "auth.sso_unlinked", meta={"provider": identity.provider}, ip=ip)
-            raise HTTPException(
-                status_code=403,
-                detail=f"No Nexus Connect account is linked to this {identity.provider.title()} account. Ask the owner to invite your email address.",
-            )
-        taken = {u["usernameLower"] async for u in db.users.find({}, {"usernameLower": 1})}
-        username = unique_username(identity.email.split("@")[0], taken)
-        doc = {
-            "username": username,
-            "usernameLower": username.lower(),
-            "email": identity.email,
-            "emailLower": identity.email.lower(),
-            "emailVerified": True,
-=======
         verified = bool(identity.email and identity.email_verified)
         if not (sso["allowSignup"] or invite):
             await audit(db, None, "auth.sso_unlinked", meta={"provider": identity.provider}, ip=ip)
@@ -241,7 +225,6 @@ async def sign_in_identity(db, identity: ident.Identity, ip: str | None, request
         doc = {
             "username": username,
             "usernameLower": username.lower(),
->>>>>>> 1754911 (Nexus Connect v0.1.4)
             "passwordHash": await hash_password(secrets.token_urlsafe(32)),
             "hasPassword": False,
             "identities": [link],
@@ -250,13 +233,10 @@ async def sign_in_identity(db, identity: ident.Identity, ip: str | None, request
             "createdAt": datetime.now(timezone.utc),
             "lastLoginAt": None,
         }
-<<<<<<< HEAD
-=======
         if verified:
             doc.update(email=identity.email, emailLower=identity.email.lower(), emailVerified=True)
         if identity.name:
             doc["displayName"] = identity.name[:40]
->>>>>>> 1754911 (Nexus Connect v0.1.4)
         res = await db.users.insert_one(doc)
         doc["_id"] = res.inserted_id
         user = doc

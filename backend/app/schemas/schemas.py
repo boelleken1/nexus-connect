@@ -184,8 +184,6 @@ class AgentPairRedeem(StrictModel):
         return clean_text(v)
 
 
-<<<<<<< HEAD
-=======
 class AgentLocal(StrictModel):
     agentId: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")
     hostname: str = Field(min_length=1, max_length=64)
@@ -197,7 +195,6 @@ class AgentLocal(StrictModel):
         return clean_text(v)
 
 
->>>>>>> 1754911 (Nexus Connect v0.1.4)
 class AgentResume(StrictModel):
     deviceKey: str = Field(min_length=20, max_length=128)
     agentId: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$")

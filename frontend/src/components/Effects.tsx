@@ -39,57 +39,18 @@ export function Intro() {
     if (!visible) return
     introShown = true
     markSeen()
-<<<<<<< HEAD
-    const t1 = window.setTimeout(() => setLeaving(true), 1500)
-    const t2 = window.setTimeout(() => setVisible(false), 2100)
-    return () => {
-      window.clearTimeout(t1)
-      window.clearTimeout(t2)
-    }
-=======
->>>>>>> 1754911 (Nexus Connect v0.1.4)
   }, [visible])
 
   if (!visible) return null
 
-<<<<<<< HEAD
-  const skip = () => {
-    setLeaving(true)
-    window.setTimeout(() => setVisible(false), 400)
-=======
   const leave = () => {
     if (leaving) return
     setLeaving(true)
     window.setTimeout(() => setVisible(false), 700)
->>>>>>> 1754911 (Nexus Connect v0.1.4)
   }
 
   return (
     <div
-<<<<<<< HEAD
-      className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center"
-      style={{
-        background: 'linear-gradient(160deg, #4d0187 0%, #1e023b 70%, #0d0120 100%)',
-        opacity: leaving ? 0 : 1,
-        transform: leaving ? 'scale(1.04)' : 'none',
-        transition: 'opacity 600ms ease, transform 600ms ease',
-      }}
-      onClick={skip}
-      onKeyDown={skip}
-      role="presentation"
-    >
-      <div className="relative flex flex-col items-center gap-7 text-white">
-        <div className="relative flex h-28 w-28 items-center justify-center">
-          <span className="absolute inset-0 animate-ring rounded-full border border-white/40" />
-          <span className="absolute inset-0 animate-ring rounded-full border border-white/30" style={{ animationDelay: '0.9s' }} />
-          <span className="absolute -inset-10 rounded-full blur-2xl" style={{ background: 'radial-gradient(closest-side, rgba(163,5,245,0.7), transparent)', animation: 'fade 0.9s ease both' }} />
-          <NexusIcon size={96} className="relative" style={{ animation: 'rise 0.8s 0.1s cubic-bezier(.2,.7,.2,1) both' }} />
-        </div>
-        <p className="text-2xl font-light tracking-[0.28em]" style={{ animation: 'rise 0.7s 0.55s cubic-bezier(.2,.7,.2,1) both' }}>
-          NEXUS CONNECT
-        </p>
-      </div>
-=======
       className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-black"
       style={{ opacity: leaving ? 0 : 1, transition: 'opacity 700ms ease' }}
       onClick={leave}
@@ -106,7 +67,6 @@ export function Intro() {
         onEnded={leave}
         onError={leave}
       />
->>>>>>> 1754911 (Nexus Connect v0.1.4)
     </div>
   )
 }

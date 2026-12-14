@@ -10,11 +10,7 @@ from app.database import get_db
 from app.dependencies import client_ip, get_agents
 from app.middleware.auth import agent_user, current_user, require_role
 from app.models.constants import ROLE_RANK
-<<<<<<< HEAD
-from app.schemas.schemas import AgentCancel, AgentFail, AgentLogin, AgentPairRedeem, AgentPrepared, AgentResume
-=======
 from app.schemas.schemas import AgentCancel, AgentFail, AgentLocal, AgentLogin, AgentPairRedeem, AgentPrepared, AgentResume
->>>>>>> 1754911 (Nexus Connect v0.1.4)
 from app.services.agent_service import job_out
 from app.utils.audit import audit
 from app.utils.mongo import to_oid
@@ -113,8 +109,6 @@ async def redeem_pair_code(body: AgentPairRedeem, request: Request, agents=Depen
     return await start_agent_session(db, user, body.agentId, body.hostname, body.version, ip, agents, "pairing", body.remember)
 
 
-<<<<<<< HEAD
-=======
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 
@@ -141,7 +135,6 @@ async def local_start(body: AgentLocal, request: Request, agents=Depends(get_age
     return await start_agent_session(db, owner, body.agentId, body.hostname, body.version, ip, agents, "local")
 
 
->>>>>>> 1754911 (Nexus Connect v0.1.4)
 @router.post("/resume")
 async def resume(body: AgentResume, request: Request, agents=Depends(get_agents)):
     db = get_db()

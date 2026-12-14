@@ -4,11 +4,7 @@ import sys
 import time
 from ctypes import wintypes
 
-<<<<<<< HEAD
-from nexus_agent.detect import is_roblox_window, mentions_roblox
-=======
 from nexus_agent.detect import is_roblox_window, mentions_roblox, process_names, rank_process_window
->>>>>>> 1754911 (Nexus Connect v0.1.4)
 from nexus_agent.platform.base import ClipboardError, GameWindow
 
 CF_UNICODETEXT = 13
@@ -257,12 +253,6 @@ class WindowsPlatform:
         u.EnumWindows(callback, 0)
         return rows
 
-<<<<<<< HEAD
-    def find_game(self) -> GameWindow | None:
-        found = [w for w, _cls, ok in self._scan() if ok]
-        if not found:
-            return None
-=======
     def _by_process(self) -> GameWindow | None:
         u = self._w.user32
         known = process_names(self._config.game_process_names)
@@ -305,7 +295,6 @@ class WindowsPlatform:
                 return self._by_process()
             except Exception:
                 return None
->>>>>>> 1754911 (Nexus Connect v0.1.4)
         foreground = int(self._w.user32.GetForegroundWindow() or 0)
         for window in found:
             if window.handle == foreground:

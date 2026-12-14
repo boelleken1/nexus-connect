@@ -477,8 +477,6 @@ def test_remembered_computer_signs_in_without_a_code(world, tmp_path):
             await c.aclose()
 
     run(scenario())
-<<<<<<< HEAD
-=======
 
 
 def test_agent_connects_on_the_server_computer_without_any_code(world):
@@ -489,4 +487,3 @@ def test_agent_connects_on_the_server_computer_without_any_code(world):
         await api.aclose()
 
     run(scenario())
->>>>>>> 1754911 (Nexus Connect v0.1.4)

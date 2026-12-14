@@ -24,8 +24,6 @@ def is_roblox_window(title: str, window_class: str, process: str, configured_nam
 def mentions_roblox(title: str, window_class: str, process: str) -> bool:
     text = f"{title} {process}".lower()
     return "roblox" in text or window_class == ROBLOX_CLASS
-<<<<<<< HEAD
-=======
 
 
 HELPER_CLASS_PREFIXES = ("msctfime", "ime", "gdi+", "default ime", "tooltips")
@@ -67,4 +65,3 @@ class Memory:
         if self.window is not None and now - self.seen_at > self.grace:
             self.window = None
         return None
->>>>>>> 1754911 (Nexus Connect v0.1.4)
