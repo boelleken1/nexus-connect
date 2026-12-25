@@ -197,7 +197,7 @@ HALO_B = cv2.resize(cv2.GaussianBlur(_HALO_SRC, (0, 0), 34), (W, H))
 
 
 def build_background():
-    src = cv2.imread(_LOGO["src"])
+    src = cv2.imread(os.path.join(HERE, _LOGO["src"]))
     gray_mask = (src.max(2) > 150).astype(np.uint8)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(gray_mask)
     keep = np.zeros_like(gray_mask)

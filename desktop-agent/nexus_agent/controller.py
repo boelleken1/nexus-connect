@@ -9,7 +9,7 @@ from nexus_agent.api import ApiClient, ApiError, NetworkError
 from nexus_agent.config import AgentConfig
 from nexus_agent.detect import Memory
 from nexus_agent.hotkeys import HotkeyError, parse_hotkey
-from nexus_agent.models import InvalidJob, Job, validate_command
+from nexus_agent.models import InvalidJob, Job, split_command, validate_command
 from nexus_agent.platform.base import ClipboardError, GamePlatform, GameWindow
 from nexus_agent.ui.base import AgentUi, CountdownView, ReadyView
 from nexus_agent.urls import agent_socket_url
@@ -18,6 +18,7 @@ from nexus_agent.ws import AgentSocket, SocketRejected
 log = logging.getLogger("nexus_agent")
 
 TICK_SECONDS = 0.1
+PASTE_GAP_SECONDS = 0.15
 GAME_CHECK_SECONDS = 1.0
 REFRESH_MARGIN = timedelta(minutes=45)
 CALL_RETRIES = 3
@@ -40,6 +41,7 @@ class Controller:
         socket_factory: Callable[[str, str], AgentSocket] | None = None,
         backoff: tuple[float, float] = (1.0, 30.0),
         retry_delay: float = 0.5,
+        paste_gap: float = PASTE_GAP_SECONDS,
     ) -> None:
         self.config = config
         self.platform = platform
@@ -48,6 +50,8 @@ class Controller:
         self.socket_factory = socket_factory or (lambda url, token: AgentSocket(url, token))
         self.backoff = backoff
         self.retry_delay = retry_delay
+        self.paste_gap = paste_gap
+        self._pasting: set[str] = set()
         self.state = "signed_out"
         self.current: Job | None = None
         self.finished: list[tuple[str, str]] = []
@@ -61,6 +65,20 @@ class Controller:
         self._tasks: list[asyncio.Task] = []
         self.session_ended: str | None = None
         self._memory = Memory()
+
+    def send_egg(self, egg: str) -> bool:
+        loop = self._loop
+        socket = self._socket
+        if loop is None or socket is None or self.state != "online" or egg not in ("ghost", "beyond"):
+            return False
+        asyncio.run_coroutine_threadsafe(self._send_egg(socket, egg), loop)
+        return True
+
+    async def _send_egg(self, socket: AgentSocket, egg: str) -> None:
+        try:
+            await socket.send({"type": "egg", "id": egg})
+        except Exception:
+            return
 
     def _set_state(self, state: str, detail: str = "") -> None:
         self.state = state
@@ -438,6 +456,7 @@ class Controller:
             self.ui.notify("The clipboard could not be used. Nothing was prepared.", "error")
             self._done(job, "clipboard_failed")
             return
+        self._pasting = set()
         try:
             await self._finish_prepared(job, window, previous)
         finally:
@@ -445,7 +464,7 @@ class Controller:
 
     def _restore_clipboard(self, command: str, previous: str | None) -> None:
         try:
-            if self.platform.get_clipboard() != command:
+            if self.platform.get_clipboard() not in {command, *self._pasting}:
                 return
             if previous is None:
                 self.platform.clear_clipboard()
@@ -463,7 +482,7 @@ class Controller:
                 focused = False
         pasted = False
         if focused and self.config.auto_paste:
-            pasted = self._try_auto_paste()
+            pasted = await self._try_auto_paste(job.command)
         report = {
             "windowFound": True,
             "focused": focused,
@@ -501,17 +520,33 @@ class Controller:
             self.ui.close_ready()
         self._done(job, outcome)
 
-    def _try_auto_paste(self) -> bool:
+    async def _try_auto_paste(self, command: str) -> bool:
         try:
-            parts = parse_hotkey(self.config.panel_hotkey)
+            keys = parse_hotkey(self.config.panel_hotkey)
         except HotkeyError:
-            parts = []
+            keys = []
         try:
-            if parts and not self.platform.press_hotkey(parts):
+            if keys and not self.platform.press_hotkey(keys):
                 return False
-            return bool(self.platform.paste())
+            for index, part in enumerate(split_command(command)):
+                if index:
+                    await asyncio.sleep(self.paste_gap)
+                self.platform.set_clipboard(part)
+                self._pasting.add(part)
+                if not self.platform.paste():
+                    self._reset_clipboard(command)
+                    return False
+            self._reset_clipboard(command)
+            return True
         except Exception:
+            self._reset_clipboard(command)
             return False
+
+    def _reset_clipboard(self, command: str) -> None:
+        try:
+            self.platform.set_clipboard(command)
+        except Exception:
+            return
 
     async def _await_confirmation(self, job: Job, wait_seconds: int) -> str:
         loop = asyncio.get_running_loop()

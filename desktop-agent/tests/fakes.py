@@ -11,6 +11,7 @@ class FakePlatform:
         self.fail_clipboard = False
         self.hotkeys: list[list[str]] = []
         self.pastes = 0
+        self.pasted: list = []
         self.paste_ok = True
         self.focus_calls = 0
         self.set_calls: list[str] = []
@@ -20,6 +21,9 @@ class FakePlatform:
 
     def find_game(self):
         return self.window
+
+    def roblox_running(self) -> bool:
+        return self.window is not None
 
     def focus(self, window) -> bool:
         self.focus_calls += 1
@@ -43,6 +47,7 @@ class FakePlatform:
 
     def paste(self) -> bool:
         self.pastes += 1
+        self.pasted.append(self.clipboard)
         return self.paste_ok
 
 

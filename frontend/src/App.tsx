@@ -10,8 +10,10 @@ import { MinSize, SingleWindow } from './components/Guards'
 import OAuthCallback from './pages/OAuthCallback'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
+import Home from './pages/Home'
 import BroadcastPage from './pages/BroadcastPage'
 import History from './pages/History'
+import Achievements from './pages/Achievements'
 import SettingsPage from './pages/SettingsPage'
 
 function Guard({ role, children }: { role?: Role; children: JSX.Element }) {
@@ -27,13 +29,15 @@ export default function App() {
   const { user, loading } = useAuth()
   const [needsSetup, setNeedsSetup] = useState<boolean | null>(null)
   const [setupAllowed, setSetupAllowed] = useState(true)
+  const [canJoin, setCanJoin] = useState(false)
 
   useEffect(() => {
     api
-      .get<{ needed: boolean; allowed: boolean }>('/api/setup/status')
+      .get<{ needed: boolean; allowed: boolean; canJoin?: boolean }>('/api/setup/status')
       .then((r) => {
         setNeedsSetup(r.needed)
         setSetupAllowed(r.allowed)
+        setCanJoin(Boolean(r.canJoin))
       })
       .catch(() => setNeedsSetup(false))
   }, [])
@@ -49,7 +53,7 @@ export default function App() {
   )
 
   if (needsSetup === null || loading) return shell(<Spinner />)
-  if (needsSetup && !user) return shell(<Setup allowed={setupAllowed} onDone={() => setNeedsSetup(false)} />)
+  if (needsSetup && !user) return shell(<Setup allowed={setupAllowed} canJoin={canJoin} onDone={() => setNeedsSetup(false)} />)
 
   return shell(
     <Routes>
@@ -62,9 +66,11 @@ export default function App() {
           </Guard>
         }
       >
-        <Route index element={<BroadcastPage />} />
+        <Route index element={<Home />} />
+        <Route path="broadcast" element={<BroadcastPage />} />
         <Route path="history" element={<History />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="achievements" element={<Achievements />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>,

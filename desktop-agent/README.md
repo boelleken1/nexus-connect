@@ -4,7 +4,7 @@ Prepares broadcasts for Emergency Hamburg on your own PC. **It never runs a comm
 
 ## What it does
 
-1. Connect the agent. On the website open Settings, Desktop agent pairing, press **Get a pairing code** (broadcaster or higher) and type the code into the agent. This works for Google and Discord accounts, which have no password. The code is needed only the first time: the agent then remembers this computer (the key is stored on this PC, encrypted for your Windows user, and kept 90 days from the last use). Press **Sign out** in the agent to forget the computer. Lowering or disabling the account's role stops it too. Accounts with a password can still sign in with it via "Use a password instead". The agent gets its own token that cannot call the web API.
+1. Connect the agent. Inside the Nexus Connect app it starts by itself when Roblox runs, with no pairing. The standalone agent exe needs this: on the website open Settings, Agent on another computer, press **Get a pairing code** (any user) and type the code into the agent. This works for Discord and Google accounts, which have no password. The code is needed only the first time: the agent then remembers this computer (the key is stored on this PC, encrypted for your Windows user, and kept 90 days from the last use). Press **Sign out** in the agent to forget the computer. Disabling the account stops it too. Accounts with a password can still sign in with it via "Use a password instead". The agent gets its own token that cannot call the web API.
 
 **Roblox not detected?** Press **Check Roblox** in the agent. It lists the windows it sees and why each one did or did not match. The agent only reads window titles, window classes and process names. It never touches the game.
 2. When you press Run on a broadcast, the backend checks your role and the command setting and that your agent is online, then pushes a job over `/ws/agent`.
@@ -41,7 +41,7 @@ python -m nexus_agent
 
 ## Build the .exe
 
-On Windows with Python 3.12: `powershell -File packaging\build.ps1`, output `dist\NexusConnectAgent.exe`. The repo also has `.github/workflows/build-agent.yml`, which builds it on a Windows runner. The `.exe` is unsigned, so SmartScreen may warn.
+On Windows with Python 3.12: `powershell -File packaging\build.ps1`, output `dist\NexusConnectAgent.exe`. The `.exe` is unsigned, so SmartScreen may warn.
 
 Settings and the agent id are stored in `%APPDATA%\NexusConnectAgent`, logs in `agent.log` there. Passwords are never stored.
 

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, Check, X } from '../lib/icons'
 import { api } from '../lib/api'
 import type { UpdateInfo } from '../lib/types'
+import { useAuth } from '../lib/auth'
+import { useShell } from '../lib/shell'
 
 const KEY = 'nexus.update.dismissed'
 const EVERY_MS = 30 * 60 * 1000
@@ -27,7 +29,48 @@ export function useUpdate() {
   return info
 }
 
+function ShellBanner({ shell }: { shell: ReturnType<typeof useShell> }) {
+  const { info, install } = shell
+  const [problem, setProblem] = useState('')
+  const update = info?.update
+  if (!update || !['available', 'downloading', 'ready', 'installing', 'restarting'].includes(update.state)) return null
+  const working = ['available', 'downloading', 'installing', 'restarting'].includes(update.state)
+  const go = () => {
+    setProblem('')
+    install().catch((e) => setProblem(e instanceof Error ? e.message : 'Could not start the update'))
+  }
+  return (
+    <div className="relative z-10 mx-auto mt-4 w-full max-w-6xl px-4 md:px-8" role="status" aria-live="polite">
+      <div className="pill-nav flex flex-wrap items-center gap-x-4 gap-y-2 !rounded-2xl px-4 py-3 md:py-2.5">
+        <p className="min-w-0 flex-1 text-sm text-fg">
+          <strong>{update.label}</strong>
+          {update.version && <span className="text-muted"> - version {update.version}</span>}
+          {update.state === 'downloading' && <span className="text-muted"> ({update.progress}%)</span>}
+          {problem && <span className="ml-2 text-danger">{problem}</span>}
+        </p>
+        {update.state === 'ready' && (
+          <button className="btn-primary !py-1.5" onClick={go}>
+            Restart to update <ArrowRight size={14} />
+          </button>
+        )}
+        {working && update.state === 'downloading' && (
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-edge/20 md:w-48" aria-hidden>
+            <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${update.progress}%` }} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function UpdateBanner() {
+  const { user } = useAuth()
+  const shell = useShell(user?.role === 'owner')
+  if (shell.info) return <ShellBanner shell={shell} />
+  return <LegacyBanner />
+}
+
+function LegacyBanner() {
   const info = useUpdate()
   const [hidden, setHidden] = useState<string | null>(dismissedVersion)
   const [open, setOpen] = useState(false)

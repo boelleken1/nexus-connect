@@ -3,21 +3,15 @@ import { Copy, Discord, Google, Loader2, Trash2 } from '../lib/icons'
 import { api, friendly } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
+import { useShell } from '../lib/shell'
 import { OAuthProvider, oauthRedirect, redirectUriFor } from '../lib/sso'
+import { useLocation } from 'react-router-dom'
 import { ThemeChoice, useTheme } from '../lib/theme'
 import type { AuthProviders, Invite, Role, SsoProvider, UpdateInfo, User } from '../lib/types'
 import { ErrorBox, Field, Modal, Notice, Panel, PasswordInput, Toggle, fmt, timeAgo } from '../lib/ui'
-import { MIN_PASSWORD, emailProblem, passwordProblem } from '../lib/validate'
-
-const RANK: Record<Role, number> = { viewer: 0, broadcaster: 1, admin: 2, owner: 3 }
-const INVITE_ROLES: Role[] = ['viewer', 'broadcaster', 'admin']
-
-const ROLE_HINT: Record<Role, string> = {
-  viewer: 'Can look at broadcasts and history.',
-  broadcaster: 'Can also run broadcasts.',
-  admin: 'Can also manage viewers and broadcasters.',
-  owner: 'Full control. Only one owner exists. Use Transfer ownership to hand it over.',
-}
+import { MIN_PASSWORD, passwordProblem } from '../lib/validate'
+import AboutPanel from '../eggs/AboutPanel'
+import ThemesPanel from '../eggs/ThemesPanel'
 
 function Saved({ text }: { text: string | null }) {
   return text ? <p className="text-sm text-signal" role="status">{text}</p> : null
@@ -53,7 +47,7 @@ function AppearanceSettings() {
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-fg">Theme</p>
-      <div className="inline-flex flex-wrap gap-1 rounded-full border border-edge/20 p-1" role="radiogroup" aria-label="Theme">
+      <div data-egg-theme-selector className="inline-flex flex-wrap gap-1 rounded-full border border-edge/20 p-1" role="radiogroup" aria-label="Theme">
         {options.map(([key, label]) => (
           <button key={key} type="button" role="radio" aria-checked={choice === key} onClick={() => setChoice(key)} className={`rounded-full px-4 py-1.5 text-sm transition-colors ${choice === key ? 'bg-surface/25 text-fg' : 'text-muted hover:text-fg'}`}>
             {label}
@@ -61,6 +55,50 @@ function AppearanceSettings() {
         ))}
       </div>
     </div>
+  )
+}
+
+const AGENT_LABEL: Record<string, string> = {
+  waiting: 'Waiting for Roblox',
+  starting: 'Starting',
+  active: 'Running',
+  stopping: 'Stopping',
+  error: 'Problem',
+  blocked: 'Needs a pairing code',
+}
+
+function AppStatus() {
+  const { info, check, install } = useShell(true)
+  const [problem, setProblem] = useState<string | null>(null)
+  if (!info) return null
+  const u = info.update
+  const act = (fn: () => Promise<void>) => {
+    setProblem(null)
+    fn().catch((e) => setProblem(friendly(e)))
+  }
+  return (
+    <Panel title="This computer">
+      <div className="space-y-3">
+        {problem && <ErrorBox message={problem} />}
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <div className="min-w-0"><dt className="muted">Version</dt><dd className="text-fg">{info.version}</dd></div>
+          <div className="min-w-0"><dt className="muted">Agent</dt><dd className="text-fg">{AGENT_LABEL[info.agent.state] ?? info.agent.state}{info.agent.detail ? ` - ${info.agent.detail}` : ''}</dd></div>
+        </dl>
+        <div role="status" aria-live="polite">
+          <p className="text-sm font-medium text-fg">{u.label || 'Not checked yet'}{u.state === 'downloading' ? ` (${u.progress}%)` : ''}</p>
+          {u.state === 'downloading' && (
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-edge/20"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${u.progress}%` }} /></div>
+          )}
+          {u.version && ['available', 'downloading', 'ready'].includes(u.state) && <p className="muted">Version {u.version}</p>}
+          {u.error && <p className="text-sm text-blood">{u.error}</p>}
+          {u.state === 'unavailable' && <p className="muted">Updates are installed by the Nexus Connect installer. This copy was not installed that way.</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" disabled={!u.canCheck} onClick={() => act(check)}>Check for updates</button>
+          {u.canInstall && <button className="btn-primary" onClick={() => act(install)}>Restart to update</button>}
+        </div>
+      </div>
+    </Panel>
   )
 }
 
@@ -198,7 +236,7 @@ function Linked({ providers }: { providers: AuthProviders | null }) {
       {linked.includes(p) ? (
         <button className="btn" disabled={busy === p} onClick={() => void unlink(p)}>Unlink</button>
       ) : providers?.[p] ? (
-        <button className="btn" disabled={busy !== null} onClick={() => void link(p)}>Link</button>
+        <button className="btn" disabled={busy !== null} onClick={() => void link(p)}>Connect</button>
       ) : (
         <span className="muted text-xs">Not set up</span>
       )}
@@ -258,7 +296,7 @@ function SignInSettings() {
     try {
       await api.put('/api/admin/sso', body)
       await load()
-      setDone('Saved. These settings stay on this server.')
+      setDone('Saved for everyone on this server. Anyone who signs in here uses these settings.')
     } catch (err) {
       setError(friendly(err))
     } finally {
@@ -295,7 +333,7 @@ function SignInSettings() {
         <Field id="dr" label="Different redirect URL (optional)" hint="Discord says invalid redirect_uri when this does not match the portal letter for letter."><input id="dr" className="input" placeholder={redirectUriFor('discord')} value={form.dRedirect} onChange={set('dRedirect')} maxLength={300} /></Field>
       </section>
 
-      <Toggle checked={form.allow} onChange={(v) => setForm((f) => ({ ...f, allow: v }))} label="Let anyone create an account" hint="Anyone with a Google or Discord account starts as a viewer. Turn this off to allow only invited email addresses." />
+      <Toggle checked={form.allow} onChange={(v) => setForm((f) => ({ ...f, allow: v }))} label="Let anyone create an account" hint="Anyone with a Discord account starts as a user. Turn this off to allow only invited Discord usernames." />
       <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Save</button>
     </form>
   )
@@ -431,7 +469,6 @@ function Users() {
   }, [load])
 
   const isOwner = me?.role === 'owner'
-  const myRank = RANK[me?.role ?? 'viewer']
 
   const patch = async (u: User, body: { role?: Role; disabled?: boolean }) => {
     setError(null)
@@ -469,7 +506,7 @@ function Users() {
   return (
     <div className="space-y-5">
       {error && <ErrorBox message={error} />}
-      <InviteForm onDone={() => void load()} myRank={myRank} isOwner={isOwner} />
+      <InviteForm onDone={() => void load()} />
 
       {invites.length > 0 && (
         <div>
@@ -478,10 +515,10 @@ function Users() {
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="break-all text-sm text-fg">{i.email}</p>
-                  <p className="muted text-xs">{i.role} - waiting for their Google or Discord sign-in</p>
+                  <p className="break-all text-sm text-fg">@{i.discord}</p>
+                  <p className="muted text-xs">waiting for them to sign in with Discord</p>
                 </div>
-                <button className="btn" onClick={() => void dropInvite(i)} aria-label={`Remove invite for ${i.email}`}><Trash2 size={14} /> Remove</button>
+                <button className="btn" onClick={() => void dropInvite(i)} aria-label={`Remove invite for ${i.discord}`}><Trash2 size={14} /> Remove</button>
               </li>
             ))}
           </ul>
@@ -500,22 +537,15 @@ function Users() {
             {users.map((u) => {
               const self = u.id === me?.id
               const isOwnerRow = u.role === 'owner'
-              const locked = self || isOwnerRow || (!isOwner && RANK[u.role] >= myRank)
+              const locked = self || isOwnerRow || !isOwner
               return (
                 <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1 basis-52">
                     <p className="break-words text-sm text-fg">{u.displayName || u.username}{self && <span className="muted"> (you)</span>}</p>
-                    <p className="muted break-all text-xs">{u.username} - {u.email ?? 'No email'}{u.disabled ? ' - disabled' : ''} - last seen {u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'never'}</p>
+                    <p className="muted break-all text-xs">{u.username}{u.disabled ? ' - disabled' : ''} - last seen {u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'never'}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {isOwnerRow ? (
-                      <span className="rounded-full border border-edge/25 px-3 py-1 text-sm text-fg">owner</span>
-                    ) : (
-                      <select className="input !w-auto !py-1.5" aria-label={`Role for ${u.username}`} disabled={locked} value={u.role} onChange={(e) => void patch(u, { role: e.target.value as Role })}>
-                        {INVITE_ROLES.filter((r) => isOwner || RANK[r] < myRank).map((r) => <option key={r} value={r}>{r}</option>)}
-                        {!INVITE_ROLES.filter((r) => isOwner || RANK[r] < myRank).includes(u.role) && <option value={u.role}>{u.role}</option>}
-                      </select>
-                    )}
+                    <span className="rounded-full border border-edge/25 px-3 py-1 text-sm text-fg">{isOwnerRow ? 'owner' : 'user'}</span>
                     <button className="btn" disabled={locked} onClick={() => void patch(u, { disabled: !u.disabled })}>{u.disabled ? 'Enable' : 'Disable'}</button>
                     <button className="btn" disabled={locked} onClick={() => setRemoving(u)} aria-label={`Remove ${u.username}`}><Trash2 size={14} /></button>
                   </div>
@@ -540,27 +570,26 @@ function Users() {
   )
 }
 
-function InviteForm({ onDone, myRank, isOwner }: { onDone: () => void; myRank: number; isOwner: boolean }) {
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState<Role>('viewer')
+function InviteForm({ onDone }: { onDone: () => void }) {
+  const [discord, setDiscord] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  const roles = INVITE_ROLES.filter((r) => isOwner || RANK[r] < myRank)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const p = emailProblem(email)
+    const name = discord.trim().replace(/^@/, '')
+    const p = /^[A-Za-z0-9_.]{2,32}$/.test(name) ? null : 'Enter their Discord username, for example cool_player.'
     setProblem(p)
     setDone(null)
     if (p) return
     setBusy(true)
     setError(null)
     try {
-      const r = await api.post<Invite>('/api/auth/invites', { email: email.trim(), role })
-      setDone(`Invite saved for ${r.email}. Tell them to sign in with Google or Discord using that address.`)
-      setEmail('')
+      const r = await api.post<Invite>('/api/auth/invites', { discord: name })
+      setDone(`Invite saved for @${r.discord}. Tell them to sign in with Discord.`)
+      setDiscord('')
       onDone()
     } catch (err) {
       setError(friendly(err))
@@ -571,18 +600,11 @@ function InviteForm({ onDone, myRank, isOwner }: { onDone: () => void; myRank: n
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
-      <h3 className="text-base font-medium text-fg">Invite someone by email address</h3>
-      <p className="muted">No emails are sent. Tell them to sign in with Google or Discord using this address. They get this role when they do, and only real, verified accounts can sign up.</p>
+      <h3 className="text-base font-medium text-fg">Invite someone by Discord username</h3>
+      <p className="muted">Nothing is sent. Tell them to sign in with Discord. Their Discord username is checked when they sign in.</p>
       {error && <ErrorBox message={error} />}
       <Saved text={done} />
-      <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-        <Field id="ie" label="Their email" error={problem}><input id="ie" type="email" className="input" placeholder="friend@example.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} aria-invalid={problem ? true : undefined} /></Field>
-        <Field id="ir" label="Role" hint={ROLE_HINT[role]}>
-          <select id="ir" className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </Field>
-      </div>
+      <Field id="ie" label="Their Discord username" error={problem}><input id="ie" className="input" placeholder="cool_player" value={discord} onChange={(e) => setDiscord(e.target.value)} maxLength={33} aria-invalid={problem ? true : undefined} /></Field>
       <button className="btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Send invite</button>
     </form>
   )
@@ -611,7 +633,7 @@ function TransferModal({ open, onClose, users, onDone }: { open: boolean; onClos
   return (
     <Modal open={open} onClose={onClose} title="Transfer ownership">
       <form onSubmit={submit} className="space-y-3">
-        <Notice tone="warn">The person you pick becomes the only owner and you become an admin. Only they can give it back.</Notice>
+        <Notice tone="warn">The person you pick becomes the only owner and you become a user. Only they can give it back.</Notice>
         {error && <ErrorBox message={error} />}
         <Field id="tt" label="New owner">
           <select id="tt" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
@@ -626,6 +648,51 @@ function TransferModal({ open, onClose, users, onDone }: { open: boolean; onClos
   )
 }
 
+const SECTIONS = [
+  { id: 'account', label: 'Account' },
+  { id: 'agent', label: 'Agent' },
+  { id: 'signin', label: 'Sign-in' },
+  { id: 'preferences', label: 'Preferences' },
+  { id: 'themes', label: 'Themes' },
+  { id: 'about', label: 'About' },
+]
+const OWNER_SECTIONS = [
+  { id: 'people', label: 'People' },
+  { id: 'command', label: 'Command' },
+  { id: 'updates', label: 'Updates' },
+]
+
+function SectionNav({ owner }: { owner: boolean }) {
+  const items = owner ? [...SECTIONS, ...OWNER_SECTIONS] : SECTIONS
+  const [active, setActive] = useState('account')
+  useEffect(() => {
+    const seen = new Map<string, number>()
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : Infinity))
+        const open = [...seen.entries()].filter(([, top]) => top !== Infinity).sort((a, b) => a[1] - b[1])[0]
+        if (open) setActive(open[0])
+      },
+      { rootMargin: '-10% 0px -70% 0px' },
+    )
+    items.forEach((i) => {
+      const el = document.getElementById(i.id)
+      if (el) io.observe(el)
+    })
+    return () => io.disconnect()
+  }, [owner])
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  return (
+    <nav className="sticky top-3 z-20 -mx-1 mb-4 flex gap-2 self-start overflow-x-auto px-1 pb-1 lg:top-8 lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible" aria-label="Settings sections">
+      {items.map((i) => (
+        <button key={i.id} type="button" className="chip lg:justify-start" aria-pressed={active === i.id} onClick={() => go(i.id)}>
+          {i.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 export default function SettingsPage() {
   const { user, can } = useAuth()
   const { settings, saveSettings, agent } = useLive()
@@ -636,21 +703,28 @@ export default function SettingsPage() {
   }, [])
 
   const online = agent.agents.filter((a) => a.connected)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+  }, [hash])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-5xl lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
+      <SectionNav owner={can('owner')} />
+      <div className="min-w-0 max-w-3xl space-y-5">
       <h1 className="!text-3xl">Settings</h1>
 
-      <Panel title="Your account">
+      <Panel id="account" title="Your account">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div className="min-w-0"><dt className="muted">Username</dt><dd className="break-words text-fg">{user?.username}</dd></div>
           <div className="min-w-0"><dt className="muted">Role</dt><dd className="text-fg">{user?.role}</dd></div>
-          <div className="min-w-0"><dt className="muted">Email</dt><dd className="break-all text-fg">{user?.email ?? 'None'}</dd></div>
           <div className="min-w-0"><dt className="muted">Last sign-in</dt><dd className="text-fg">{fmt(user?.lastLoginAt)}</dd></div>
         </dl>
       </Panel>
 
-      <Panel title="Desktop agent">
+      {can('owner') && <AppStatus />}
+
+      <Panel id="agent" title="Desktop agent">
         {online.length ? (
           <ul className="space-y-1 text-sm text-fg">
             {online.map((a) => (
@@ -658,15 +732,19 @@ export default function SettingsPage() {
             ))}
           </ul>
         ) : (
-          <p className="muted">No agent is connected. Open the Nexus Agent on the computer where Roblox runs.</p>
+          <p className="muted">No agent is connected. On the computer that runs this app the agent starts by itself when Roblox opens.</p>
         )}
       </Panel>
 
-      <Panel title="Desktop agent pairing">
-        {can('broadcaster') ? <AgentPair /> : <p className="muted">Only broadcasters and above can connect an agent.</p>}
+      <Panel title="Agent on another computer">
+        <details>
+          <summary className="cursor-pointer text-sm text-fg">Only needed if Roblox runs on a different computer than this app</summary>
+          <div className="mt-3"><AgentPair /></div>
+        </details>
       </Panel>
 
-      <Panel title="Linked sign-in">
+      <Panel id="signin" title="Linked sign-in">
+        <p className="muted mb-2">Sign in with Discord first, then connect Google here so you can use either. No email is needed.</p>
         <Linked providers={providers} />
       </Panel>
 
@@ -676,7 +754,7 @@ export default function SettingsPage() {
         </Panel>
       )}
 
-      <Panel title="Preferences">
+      <Panel id="preferences" title="Preferences">
         <AppearanceSettings />
         <div className="mt-3 divide-y divide-edge/10">
           <Toggle checked={settings.notifications.toasts} onChange={(v) => void saveSettings({ notifications: { toasts: v } })} label="Pop-up notifications" />
@@ -686,20 +764,31 @@ export default function SettingsPage() {
         </div>
       </Panel>
 
-      {can('admin') && (
-        <Panel title="People">
+      <div id="themes" className="scroll-mt-6">
+        <Panel title="Themes">
+          <ThemesPanel />
+        </Panel>
+      </div>
+
+      <Panel id="about" title="About Nexus Connect">
+        <AboutPanel />
+      </Panel>
+
+      {can('owner') && (
+        <Panel id="people" title="People">
           <Users />
         </Panel>
       )}
 
       {can('owner') && (
         <>
-          <Panel title="Broadcast command"><CommandSettings /></Panel>
+          <Panel id="command" title="Broadcast command"><CommandSettings /></Panel>
           <Panel title="Who can sign in"><SignInSettings /></Panel>
           <Panel title="App access"><AccessSettings providers={providers} /></Panel>
-          <Panel title="Updates"><UpdateSettings /></Panel>
+          <Panel id="updates" title="Updates"><UpdateSettings /></Panel>
         </>
       )}
+      </div>
     </div>
   )
 }

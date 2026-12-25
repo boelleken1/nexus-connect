@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo.
-echo  Nexus Connect - build NexusConnectSetup.exe
+echo  Nexus Connect - build the installer and update files
 echo  ============================================
 echo.
 
@@ -29,9 +29,10 @@ if errorlevel 1 (
   set MISSING=1
 )
 
-if not exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" if not exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" (
-  echo Installing Inno Setup...
-  winget install --id JRSoftware.InnoSetup -e --accept-package-agreements --accept-source-agreements
+where dotnet >nul 2>nul
+if errorlevel 1 (
+  echo Installing the .NET 8 SDK (needed to pack the installer)...
+  winget install --id Microsoft.DotNet.SDK.8 -e --accept-package-agreements --accept-source-agreements
   set MISSING=1
 )
 
@@ -52,6 +53,6 @@ if errorlevel 1 (
 )
 
 echo.
-echo Done. Your installer is: %CD%\standalone\Output\NexusConnectSetup.exe
-explorer "%CD%\standalone\Output"
+echo Done. The installer (NexusConnectApp-win-Setup.exe) and the update files are in: %CD%\Releases
+explorer "%CD%\Releases"
 pause

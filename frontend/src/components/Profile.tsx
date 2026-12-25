@@ -123,7 +123,6 @@ export default function ProfileModal({ open, onClose }: { open: boolean; onClose
 
         <dl className="grid gap-2 border-t border-edge/15 pt-3 text-sm">
           <div className="min-w-0"><dt className="muted">Username</dt><dd className="break-words">{user?.username}</dd></div>
-          <div className="min-w-0"><dt className="muted">Email</dt><dd className="break-all">{user?.email ?? 'None'}</dd></div>
           <div className="min-w-0"><dt className="muted">Role</dt><dd>{user?.role}</dd></div>
         </dl>
 

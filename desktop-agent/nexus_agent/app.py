@@ -11,6 +11,7 @@ from nexus_agent.api import ApiClient, ApiError, NetworkError
 from nexus_agent.config import AgentConfig, config_dir, load_config, save_config
 from nexus_agent.controller import Controller
 from nexus_agent.hotkeys import HotkeyError, parse_hotkey
+from nexus_agent.instance import InstanceLock
 from nexus_agent.platform import create_platform
 from nexus_agent.secret import clear_key, load_key, save_key
 from nexus_agent.urls import UrlError, normalize_server_url
@@ -97,23 +98,44 @@ class AgentApp:
         self._quit = False
         self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password, code), self.loop)
 
-    def auto_start(self) -> None:
+    def auto_start(self, server_url: str = "") -> bool:
         if self._task is not None and not self._task.done():
-            return
-        raw = self.config.server_url or DEFAULT_SERVER
+            return True
+        raw = server_url or self.config.server_url or DEFAULT_SERVER
         try:
             url = normalize_server_url(raw, self.config.allow_insecure_http)
         except UrlError:
-            return
+            return False
         host = urlsplit(url).hostname or ""
         local = host in ("127.0.0.1", "localhost", "::1")
         key = "" if local else load_key()
         if not local and not key:
-            return
+            return False
         self._forget = False
         self._quit = False
         self.ui.set_connection("connecting", "Starting")
         self._task = asyncio.run_coroutine_threadsafe(self._auto_loop(url, key, local), self.loop)
+        return True
+
+    def is_running(self) -> bool:
+        return self._task is not None and not self._task.done()
+
+    def stop_session(self) -> None:
+        self._quit = True
+        controller = self.controller
+        task = self._task
+        if controller is not None:
+            controller.request_shutdown()
+        if task is not None and not task.done():
+            try:
+                task.result(timeout=SHUTDOWN_WAIT_SECONDS)
+            except Exception:
+                task.cancel()
+        self.controller = None
+
+    def shutdown(self) -> None:
+        self.stop_session()
+        self.loop.call_soon_threadsafe(self.loop.stop)
 
     async def _auto_loop(self, url: str, key: str, local: bool) -> None:
         while not self._quit and not self._forget:
@@ -126,6 +148,8 @@ class AgentApp:
         api = ApiClient(url, self.config.agent_id, socket.gethostname(), __version__)
         controller = Controller(self.config, self.platform, self.ui, api)
         self.controller = controller
+        if hasattr(self.ui, "egg_handler"):
+            self.ui.egg_handler = controller.send_egg
         try:
             result = await controller.login(username, password, code, resume_key, local)
         except ApiError as exc:
@@ -214,6 +238,10 @@ def main() -> int:
         print("No display is available.")
         return 1
     config = load_config()
+    lock = InstanceLock(config_dir() / "agent.lock")
+    if not lock.acquire():
+        print("Nexus Connect Agent is already running on this computer.")
+        return 1
     platform = create_platform(config)
 
     def make_ui(app: AgentApp):
@@ -225,6 +253,7 @@ def main() -> int:
         app.ui.run()
     finally:
         app.loop.call_soon_threadsafe(app.loop.stop)
+        lock.release()
     return 0
 
 

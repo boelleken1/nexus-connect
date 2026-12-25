@@ -62,20 +62,20 @@ class PasswordChange(StrictModel):
     _check = field_validator("newPassword")(check_password)
 
 
-ManagedRole = Literal["viewer", "broadcaster", "admin"]
+ManagedRole = Literal["user"]
 
 
 class InviteCreate(StrictModel):
-    email: str = Field(max_length=254)
-    role: ManagedRole = "viewer"
+    discord: str = Field(min_length=2, max_length=32)
+    role: ManagedRole = "user"
 
-    @field_validator("email")
+    @field_validator("discord")
     @classmethod
-    def _email(cls, v: str) -> str:
-        checked = check_email(v)
-        if not checked:
-            raise ValueError("Enter a valid email address")
-        return checked
+    def _discord(cls, v: str) -> str:
+        cleaned = v.strip().lstrip("@").lower()
+        if not re.fullmatch(r"[a-z0-9_.]{2,32}", cleaned):
+            raise ValueError("Enter a Discord username with 2 to 32 letters, numbers, dots or underscores")
+        return cleaned
 
 
 class UserUpdate(StrictModel):
@@ -151,6 +151,7 @@ class NotificationPatch(StrictModel):
 class AppearancePatch(StrictModel):
     compact: bool | None = None
     reducedMotion: bool | None = None
+    skin: str | None = Field(default=None, pattern=r"^[a-z]{3,20}$")
 
 
 class SettingsPatch(StrictModel):

@@ -52,11 +52,11 @@ def test_broadcast_needs_an_online_agent_and_never_claims_delivery(client):
     assert client.get("/api/broadcasts", headers=h).json() == []
 
 
-def test_viewers_cannot_broadcast(client):
+def test_a_user_can_broadcast_but_signed_out_people_cannot(client):
     h = admin(client)
     make_user(client, h)
-    viewer = user_headers(client)
-    assert client.post("/api/broadcasts", headers=viewer, json={"message": "hi"}).status_code == 403
+    assert client.post("/api/broadcasts", json={"message": "hi"}).status_code == 401
+    assert client.post("/api/broadcasts", headers=user_headers(client), json={"message": "hi"}).status_code == 409
 
 
 def test_message_validation(client):
@@ -134,8 +134,8 @@ def test_changing_the_command_blocks_a_stale_job(client):
 
 def test_presets_are_shared_and_protected(client):
     h = admin(client)
-    make_user(client, h, "alice", "broadcaster", "alice@example.com")
-    make_user(client, h, "bob", "broadcaster", "bob@example.com", password="bob-long-password-x")
+    make_user(client, h, "alice", "user", "alice@example.com")
+    make_user(client, h, "bob", "user", "bob@example.com", password="bob-long-password-x")
     alice = user_headers(client, "alice")
     bob = user_headers(client, "bob", "bob-long-password-x")
     made = client.post("/api/presets", headers=alice, json={"title": "Rules", "message": "Please follow the rules"})

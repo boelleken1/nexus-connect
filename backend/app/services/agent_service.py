@@ -168,7 +168,7 @@ class AgentService:
         return job
 
     async def _context_ok(self, job: dict, user: dict) -> tuple[bool, str]:
-        if ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
+        if ROLE_RANK[user["role"]] < ROLE_RANK["user"]:
             return False, "Your role no longer allows sending broadcasts."
         template = await app_config.get_command(self.db)
         try:

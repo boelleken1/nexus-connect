@@ -60,7 +60,7 @@ def pair_key(code: str) -> str:
 async def start_agent_session(db, user: dict, agent_id: str, hostname: str, version: str, ip: str | None, agents, how: str, remember: bool = False) -> dict:
     if user.get("disabled"):
         raise HTTPException(status_code=403, detail="This account is disabled")
-    if ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
+    if ROLE_RANK[user["role"]] < ROLE_RANK["user"]:
         await audit(db, str(user["_id"]), "agent.login_denied", meta={"role": user["role"]}, ip=ip)
         raise HTTPException(status_code=403, detail="Your role cannot send broadcasts, so it cannot use the desktop agent")
     existing = await db.agents.find_one({"_id": agent_id}, {"userId": 1})
@@ -82,7 +82,7 @@ async def start_agent_session(db, user: dict, agent_id: str, hostname: str, vers
 
 
 @router.post("/pair")
-async def create_pair_code(request: Request, user: dict = Depends(require_role("broadcaster"))):
+async def create_pair_code(request: Request, user: dict = Depends(require_role("user"))):
     db = get_db()
     await db.agentPairs.delete_many({"userId": str(user["_id"])})
     raw = "".join(secrets.choice(PAIR_ALPHABET) for _ in range(8))

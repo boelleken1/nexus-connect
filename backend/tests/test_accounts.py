@@ -9,26 +9,25 @@ def patch(client, headers, user_id, body):
 
 def test_nobody_can_create_an_owner_by_invite_or_role_change(client):
     h = admin(client)
-    boss = make_user(client, h, "boss", "admin", "boss@example.com")
+    boss = make_user(client, h, "boss", "user", "boss@example.com")
     limiter.clear()
     assert client.post("/api/auth/invites", headers=h, json={"email": "x@example.com", "role": "owner"}).status_code == 422
     target = make_user(client, h)
     assert patch(client, h, target["id"], {"role": "owner"}).status_code == 422
     boss_h = user_headers(client, "boss")
-    assert patch(client, boss_h, target["id"], {"role": "owner"}).status_code == 422
-    assert patch(client, boss_h, boss["id"], {"role": "viewer"}).status_code == 400
+    assert patch(client, boss_h, target["id"], {"role": "owner"}).status_code == 403
+    assert patch(client, boss_h, boss["id"], {"role": "user"}).status_code == 403
 
 
 def test_the_owner_cannot_be_changed_or_removed_except_by_transfer(client):
     h = admin(client)
     owner_id = client.get("/api/auth/me", headers=h).json()["id"]
-    boss = make_user(client, h, "boss", "admin", "boss@example.com")
+    make_user(client, h, "boss", "user", "boss@example.com")
     boss_h = user_headers(client, "boss")
     assert patch(client, boss_h, owner_id, {"disabled": True}).status_code == 403
     limiter.clear()
     assert client.delete(f"/api/auth/users/{owner_id}", headers=boss_h).status_code == 403
-    assert patch(client, h, owner_id, {"role": "admin"}).status_code in (400, 403)
-    assert boss["role"] == "admin"
+    assert patch(client, h, owner_id, {"role": "user"}).status_code in (400, 403)
 
 
 def test_only_one_owner_exists_after_a_transfer(client):
@@ -39,7 +38,7 @@ def test_only_one_owner_exists_after_a_transfer(client):
     limiter.clear()
     r = client.post("/api/auth/transfer-ownership", headers=h, json={"userId": target["id"], "password": OWNER_PASSWORD})
     assert r.status_code == 200 and r.json()["role"] == "owner"
-    assert client.get("/api/auth/me", headers=h).json()["role"] == "admin"
+    assert client.get("/api/auth/me", headers=h).json()["role"] == "user"
     new_owner = user_headers(client, "alice")
     users = client.get("/api/auth/users", headers=new_owner).json()
     assert [u["username"] for u in users if u["role"] == "owner"] == ["alice"]
@@ -48,18 +47,18 @@ def test_only_one_owner_exists_after_a_transfer(client):
     assert again.status_code == 403
 
 
-def test_admin_can_remove_a_lower_user_but_not_a_peer(client):
+def test_a_user_cannot_remove_anyone_but_the_owner_can(client):
     h = admin(client)
-    boss = make_user(client, h, "boss", "admin", "boss@example.com")
-    peer = make_user(client, h, "peer", "admin", "peer@example.com")
-    low = make_user(client, h, "low", "viewer", "low@example.com")
+    boss = make_user(client, h, "boss", "user", "boss@example.com")
+    peer = make_user(client, h, "peer", "user", "peer@example.com")
+    low = make_user(client, h, "low", "user", "low@example.com")
     boss_h = user_headers(client, "boss")
     limiter.clear()
     assert client.delete(f"/api/auth/users/{peer['id']}", headers=boss_h).status_code == 403
     limiter.clear()
-    assert client.delete(f"/api/auth/users/{boss['id']}", headers=boss_h).status_code == 400
+    assert client.delete(f"/api/auth/users/{boss['id']}", headers=boss_h).status_code == 403
     limiter.clear()
-    assert client.delete(f"/api/auth/users/{low['id']}", headers=boss_h).status_code == 204
+    assert client.delete(f"/api/auth/users/{low['id']}", headers=h).status_code == 204
     names = [u["username"] for u in client.get("/api/auth/users", headers=h).json()]
     assert "low" not in names
 
@@ -95,13 +94,13 @@ def test_owner_can_switch_the_app_only_rule_off(client):
 
 def test_only_owner_changes_access_and_command(client):
     h = admin(client)
-    make_user(client, h, "boss", "admin", "boss@example.com")
+    make_user(client, h, "boss", "user", "boss@example.com")
     boss = user_headers(client, "boss")
     assert client.put("/api/admin/access", headers=boss, json={"appOnly": False}).status_code == 403
     assert client.put("/api/admin/command", headers=boss, json={"template": "x {message}"}).status_code == 403
 
 
-def test_viewer_cannot_list_users(client):
+def test_user_cannot_list_users(client):
     h = admin(client)
     make_user(client, h)
     assert client.get("/api/auth/users", headers=user_headers(client)).status_code == 403
@@ -115,6 +114,25 @@ def test_setup_refuses_requests_that_came_through_a_proxy(shared_empty):
         json={"username": "owner", "password": "first-owner-password"},
     )
     assert r.status_code == 403
-    assert client.get("/api/setup/status", headers={"cf-connecting-ip": "203.0.113.9"}).json() == {"needed": True, "allowed": False}
+    assert client.get("/api/setup/status", headers={"cf-connecting-ip": "203.0.113.9"}).json() == {"needed": True, "allowed": False, "canJoin": False}
     ok = client.post("/api/setup", json={"username": "owner", "password": "first-owner-password"})
     assert ok.status_code == 201 and ok.json()["user"]["role"] == "owner"
+
+
+def test_startup_keeps_one_owner_and_turns_old_roles_into_user(client):
+    from app.database import get_db
+    from app.services.roles import migrate_roles
+
+    h = admin(client)
+    for name, role in (("a", "admin"), ("b", "broadcaster"), ("c", "viewer"), ("d", "owner"), ("e", "developer")):
+        make_user(client, h, name, role, f"{name}@example.com")
+
+    async def run():
+        db = get_db()
+        await migrate_roles(db)
+        return {u["username"]: u["role"] async for u in db.users.find({})}
+
+    roles = client.portal.call(run)
+    assert sorted(v for v in roles.values() if v == "owner") == ["owner"]
+    assert roles["devuser"] == "owner"
+    assert {roles[n] for n in "abcde"} == {"user"}

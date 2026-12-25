@@ -37,7 +37,7 @@ def start(shared_db):
 
 def test_first_run_setup_creates_owner_once(shared_db):
     with start(shared_db) as client:
-        assert client.get("/api/setup/status").json() == {"needed": True, "allowed": True}
+        assert client.get("/api/setup/status").json() == {"needed": True, "allowed": True, "canJoin": False}
         assert client.post("/api/setup", json={"username": "owner", "password": "short"}).status_code == 422
         r = client.post("/api/setup", json={"username": "owner", "password": PASSWORD, "email": "owner@example.com"})
         assert r.status_code == 201, r.text
@@ -73,7 +73,7 @@ def test_jwt_secret_is_generated_stored_and_survives_restart(shared_db):
 def test_sso_ids_are_saved_in_the_database_by_owner_only(client):
     limiter.clear()
     admin = bearer(client.post("/api/auth/login", json={"username": "devuser", "password": "correct-horse-battery"}).json()["accessToken"])
-    make_user(client, admin, "viewer1", "viewer", "viewer1@example.com", "viewer-long-password")
+    make_user(client, admin, "viewer1", "user", "viewer1@example.com", "viewer-long-password")
     limiter.clear()
     viewer = bearer(client.post("/api/auth/login", json={"username": "viewer1", "password": "viewer-long-password"}).json()["accessToken"])
     assert client.get("/api/admin/sso").status_code == 401
@@ -100,7 +100,7 @@ def test_sso_ids_are_saved_in_the_database_by_owner_only(client):
     assert cleared.status_code == 200
     again = client.get("/api/auth/providers").json()
     assert again["google"] is None
-    assert again["signup"] is False
+    assert again["signup"] is True
 
 
 @pytest.fixture()
@@ -139,3 +139,24 @@ def test_unknown_api_paths_are_json_404_not_the_website(web):
     r = web.get("/api/nope")
     assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")
     assert web.get("/health/x").status_code == 404
+
+
+def test_saving_one_field_keeps_every_other_sign_in_setting(client):
+    limiter.clear()
+    owner = bearer(client.post("/api/auth/login", json={"username": "devuser", "password": "correct-horse-battery"}).json()["accessToken"])
+    full = {
+        "allowSignup": True,
+        "googleClientId": "g-id.apps.googleusercontent.com",
+        "googleClientSecret": "gsecret",
+        "discordClientId": "123456789012345678",
+        "discordClientSecret": "dsecret",
+    }
+    assert client.put("/api/admin/sso", headers=owner, json=full).status_code == 200
+    r = client.put("/api/admin/sso", headers=owner, json={"discordRedirectUri": "https://example.com/auth/discord"})
+    assert r.status_code == 200
+    view = client.get("/api/admin/sso", headers=owner).json()
+    assert view["allowSignup"] is True
+    assert view["googleClientId"] == "g-id.apps.googleusercontent.com"
+    assert view["googleSecretSet"] is True and view["discordSecretSet"] is True
+    assert view["discordClientId"] == "123456789012345678"
+    assert view["discordRedirectUri"] == "https://example.com/auth/discord"

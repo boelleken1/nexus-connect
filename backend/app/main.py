@@ -9,13 +9,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import admin, agent, auth, broadcasts, health, history, presets, updates as updates_api
+from app.api import achievements as achievements_api, admin, agent, auth, broadcasts, health, history, presets, shell as shell_api, updates as updates_api
 from app.api import setup as setup_api
 from app.api import settings as settings_api
 from app.config import Settings, get_settings
 from app.database import close_db, ensure_indexes, get_db, init_db
 from app.middleware.security import RateLimitMiddleware, security_headers
 from app.services import app_config
+from app.services.roles import migrate_roles
 from app.services.agent_service import AgentService
 from app.services.broadcast_service import BroadcastService
 from app.static import find_web_dir, mount_frontend
@@ -70,7 +71,7 @@ async def lifespan(app: FastAPI):
     await ensure_indexes(db)
     await app_config.ensure_secret(db, settings)
     await bootstrap_user(db, settings)
-    await db.users.update_many({"role": "developer"}, {"$set": {"role": "owner"}})
+    await migrate_roles(db)
     hub = ConnectionManager()
     agent_hub = AgentHub()
     agent_service = AgentService(db, hub, agent_hub, settings)
@@ -161,7 +162,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-for module in (health, auth, setup_api, admin, broadcasts, presets, history, settings_api, agent, updates_api):
+for module in (health, auth, setup_api, admin, broadcasts, presets, history, settings_api, agent, updates_api, shell_api):
     app.include_router(module.router)
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request, exc: RequestValidationError):
@@ -169,6 +170,7 @@ async def validation_handler(request, exc: RequestValidationError):
 
 
 app.include_router(agent.web_router)
+app.include_router(achievements_api.router)
 app.include_router(ws_router)
 
 web_dir = find_web_dir()

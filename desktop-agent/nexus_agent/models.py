@@ -69,3 +69,10 @@ class Job:
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise InvalidJob("Malformed job") from exc
+
+
+def split_command(command: str) -> list[str]:
+    words = command.split(" ", 3)
+    if len(words) == 4 and words[2].startswith("@") and all(words[:3]) and words[3]:
+        return [f"{words[0]} {words[1]} ", f"{words[2]} ", words[3]]
+    return [command]

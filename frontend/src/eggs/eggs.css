@@ -1,0 +1,142 @@
+html:root[data-skin='christmas'] {
+  --fg: 255 250 240; --edge: 255 245 225; --surface: 255 245 225;
+  --muted: 208 228 214; --faint: 160 196 172; --brand: 200 50 60; --accent: 244 230 184;
+  --ok: 150 242 200; --bad: 255 170 170; --warn: 244 206 120;
+  --page: linear-gradient(160deg, #124a37 0%, #0b2f23 52%, #071b15 100%); --solid: #0b2f23;
+  --glow: rgba(244, 200, 120, 0.22); --glow2: rgba(200, 50, 60, 0.22);
+  --card: rgba(255, 255, 255, 0.06); --card-top: rgba(255, 255, 255, 0.1);
+  --input: rgba(4, 24, 16, 0.5); --nav: rgba(255, 255, 255, 0.08); --toast: rgba(10, 44, 32, 0.97);
+  --primary-bg: #fff3dc; --primary-fg: #8a1a24; --stripe: rgba(255, 255, 255, 0.03);
+  color-scheme: dark;
+}
+html:root[data-skin='aurora'] {
+  --fg: 255 255 255; --edge: 255 255 255; --surface: 255 255 255;
+  --muted: 206 212 255; --faint: 164 174 236; --brand: 104 124 255; --accent: 196 176 255;
+  --page: linear-gradient(160deg, #101761 0%, #1f2a9a 46%, #5a2fa6 100%); --solid: #1f2a9a;
+  --glow: rgba(90, 160, 255, 0.34); --glow2: rgba(196, 120, 255, 0.34);
+  --card: rgba(255, 255, 255, 0.07); --card-top: rgba(255, 255, 255, 0.12);
+  --input: rgba(10, 14, 70, 0.45); --nav: rgba(255, 255, 255, 0.1); --toast: rgba(24, 30, 120, 0.96);
+  --primary-bg: #eef0ff; --primary-fg: #1f2a9a;
+  color-scheme: dark;
+}
+html:root[data-skin='retro'] {
+  --fg: 255 190 40; --edge: 255 176 0; --surface: 255 176 0;
+  --muted: 214 150 30; --faint: 160 112 24; --brand: 214 140 0; --accent: 255 214 120;
+  --ok: 150 242 120; --bad: 255 120 90; --warn: 255 214 120;
+  --page: #1c1408; --solid: #1c1408; --glow: rgba(255, 176, 0, 0.08); --glow2: rgba(255, 176, 0, 0.05);
+  --card: rgba(255, 176, 0, 0.05); --card-top: rgba(255, 176, 0, 0.08); --card-shadow: none;
+  --input: rgba(0, 0, 0, 0.4); --nav: rgba(255, 176, 0, 0.08); --toast: rgba(28, 20, 8, 0.98);
+  --primary-bg: #ffb000; --primary-fg: #1c1408; --stripe: rgba(255, 176, 0, 0.05);
+  color-scheme: dark;
+}
+html:root[data-skin='retro'] body, html:root[data-skin='retro'] button, html:root[data-skin='retro'] input, html:root[data-skin='retro'] select, html:root[data-skin='retro'] textarea { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+html:root[data-skin='retro'] .glass, html:root[data-skin='retro'] .btn, html:root[data-skin='retro'] .btn-primary, html:root[data-skin='retro'] .input, html:root[data-skin='retro'] .chip { border-radius: 4px; }
+html:root[data-skin='matrix'] {
+  --fg: 208 255 226; --edge: 24 224 106; --surface: 24 224 106;
+  --muted: 120 200 150; --faint: 70 140 100; --brand: 14 160 76; --accent: 120 255 170;
+  --ok: 24 224 106; --bad: 255 120 120; --warn: 230 220 110;
+  --page: linear-gradient(160deg, #03180e 0%, #02120a 60%, #010a06 100%); --solid: #02120a;
+  --glow: rgba(24, 224, 106, 0.12); --glow2: rgba(24, 224, 106, 0.08);
+  --card: rgba(24, 224, 106, 0.05); --card-top: rgba(24, 224, 106, 0.08);
+  --input: rgba(0, 20, 10, 0.6); --nav: rgba(24, 224, 106, 0.08); --toast: rgba(2, 24, 14, 0.97);
+  --primary-bg: #18e06a; --primary-fg: #02120a; --stripe: rgba(24, 224, 106, 0.03);
+  color-scheme: dark;
+}
+html:root[data-skin='matrix'] body { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+html:root[data-skin='golden'] {
+  --fg: 250 240 214; --edge: 230 184 74; --surface: 230 184 74;
+  --muted: 204 180 120; --faint: 150 130 80; --brand: 196 150 40; --accent: 246 227 168;
+  --page: linear-gradient(160deg, #1b1507 0%, #0f0b04 55%, #070502 100%); --solid: #0f0b04;
+  --glow: rgba(230, 184, 74, 0.2); --glow2: rgba(230, 184, 74, 0.1);
+  --card: rgba(230, 184, 74, 0.05); --card-top: rgba(230, 184, 74, 0.09);
+  --input: rgba(0, 0, 0, 0.45); --nav: rgba(230, 184, 74, 0.08); --toast: rgba(20, 15, 5, 0.98);
+  --primary-bg: linear-gradient(135deg, #f6e3a8, #e6b84a); --primary-fg: #1a1405; --stripe: rgba(230, 184, 74, 0.03);
+  color-scheme: dark;
+}
+html:root[data-skin='ghost'] {
+  --fg: 226 250 253; --edge: 42 212 232; --surface: 42 212 232;
+  --muted: 140 200 210; --faint: 90 150 162; --brand: 20 160 184; --accent: 140 240 250;
+  --page: linear-gradient(160deg, #0a1e26 0%, #06141a 55%, #030b0f 100%); --solid: #06141a;
+  --glow: rgba(42, 212, 232, 0.16); --glow2: rgba(42, 212, 232, 0.08);
+  --card: rgba(42, 212, 232, 0.05); --card-top: rgba(42, 212, 232, 0.09);
+  --input: rgba(0, 14, 20, 0.55); --nav: rgba(42, 212, 232, 0.08); --toast: rgba(6, 24, 32, 0.97);
+  --primary-bg: #2ad4e8; --primary-fg: #06141a; --stripe: rgba(42, 212, 232, 0.03);
+  color-scheme: dark;
+}
+html:root[data-skin='legacy'] {
+  --fg: 255 255 255; --edge: 190 150 255; --surface: 190 150 255;
+  --muted: 200 184 240; --faint: 150 130 210; --brand: 122 31 240; --accent: 196 160 255;
+  --page: linear-gradient(160deg, #240a66 0%, #1a0a4a 50%, #0e0530 100%); --solid: #1a0a4a;
+  --glow: rgba(122, 31, 240, 0.3); --glow2: rgba(75, 18, 168, 0.35);
+  --card: rgba(255, 255, 255, 0.05); --card-top: rgba(255, 255, 255, 0.09);
+  --input: rgba(10, 2, 40, 0.5); --nav: rgba(255, 255, 255, 0.08); --toast: rgba(26, 10, 74, 0.97);
+  --primary-bg: #8a2ef5; --primary-fg: #ffffff;
+  color-scheme: dark;
+}
+html:root[data-skin='beyond'] {
+  --fg: 240 252 255; --edge: 125 240 211; --surface: 125 240 211;
+  --muted: 170 214 220; --faint: 120 164 178; --brand: 52 190 160; --accent: 255 150 226;
+  --page: linear-gradient(150deg, #0b1030 0%, #151a5c 50%, #2a1560 100%); --solid: #151a5c;
+  --glow: rgba(125, 240, 211, 0.22); --glow2: rgba(255, 122, 217, 0.22);
+  --card: rgba(125, 240, 211, 0.05); --card-top: rgba(125, 240, 211, 0.09);
+  --input: rgba(6, 10, 44, 0.55); --nav: rgba(125, 240, 211, 0.08); --toast: rgba(14, 20, 70, 0.97);
+  --primary-bg: linear-gradient(120deg, #7df0d3, #ff9ae2); --primary-fg: #0b1030;
+  color-scheme: dark;
+}
+html:root[data-skin='nostalgia'] {
+  --fg: 238 242 255; --edge: 150 170 230; --surface: 150 170 230;
+  --muted: 160 178 222; --faint: 112 132 186; --brand: 37 76 204; --accent: 238 120 205;
+  --ok: 120 230 180; --bad: 255 140 150; --warn: 255 208 120;
+  --page: linear-gradient(180deg, #01143c 0%, #011a4c 100%); --solid: #01143c;
+  --glow: transparent; --glow2: transparent; --stripe: transparent;
+  --card: rgba(255, 255, 255, 0.04); --card-top: rgba(255, 255, 255, 0.04); --card-shadow: none;
+  --input: rgba(0, 8, 30, 0.55); --nav: rgba(255, 255, 255, 0.06); --toast: rgba(2, 24, 70, 0.98);
+  --primary-bg: linear-gradient(90deg, #ce1c97, #254ccc); --primary-fg: #ffffff; --primary-shadow: none;
+  color-scheme: dark;
+}
+html:root[data-skin='nostalgia'] .glass { backdrop-filter: none; border-radius: 8px; box-shadow: none; }
+html:root[data-skin='nostalgia'] .btn, html:root[data-skin='nostalgia'] .btn-primary, html:root[data-skin='nostalgia'] .btn-danger, html:root[data-skin='nostalgia'] .chip, html:root[data-skin='nostalgia'] .input { border-radius: 6px; }
+html:root[data-skin='nostalgia'] .btn-primary:not(:disabled):hover { background: linear-gradient(90deg, #e028a8, #3a64e8); }
+html:root[data-skin='nostalgia'] .logo-tile { background: #01143c url('/archive/nexus-original-mark.png') center / cover no-repeat; box-shadow: none; border-radius: 6px; }
+html:root[data-skin='nostalgia'] .logo-tile > svg { display: none; }
+html:root[data-skin='nostalgia'] h1 { font-weight: 600; letter-spacing: 0.02em; }
+.classic-bar { background: #021a52; border-bottom: 1px solid rgb(255 255 255 / 0.12); height: 64px; }
+.classic-tab { border-bottom: 3px solid transparent; color: rgb(var(--muted)); transition: color 160ms, border-color 160ms, background-color 160ms; }
+.classic-tab:hover { color: rgb(var(--fg)); background: rgb(255 255 255 / 0.05); }
+.classic-tab-active { color: #fff; border-image: linear-gradient(90deg, #ce1c97, #254ccc) 1; }
+
+.egg-toast { animation: eggToast 0.55s cubic-bezier(.2, 1.1, .3, 1) both; }
+.egg-icon { animation: glow 2.2s ease-out 2; }
+.egg-overlay { animation: fade 0.3s ease both; }
+.egg-crt { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px), #130d03; box-shadow: inset 0 0 60px rgba(255, 176, 0, 0.12); }
+.egg-caret { animation: blink 1s steps(2) infinite; }
+.egg-pixel { background: conic-gradient(#7df0d3 25%, #1a1040 0 50%, #7df0d3 0 75%, #1a1040 0) 0 0 / 20px 20px; image-rendering: pixelated; animation: pop 0.6s steps(5) both; }
+.egg-load { width: 0; animation: load 4.2s steps(14) forwards; }
+.egg-credits { animation: credits 15s linear forwards; padding-top: 100%; }
+.egg-link .egg-wire { transform-origin: left; animation: wire 1.4s ease-out 0.3s both; }
+.egg-bottle { color: rgb(var(--accent)); animation: float 4s ease-in-out infinite; }
+.egg-left { animation: mergeLeft 2.4s cubic-bezier(.6, 0, .2, 1) 0.4s forwards; }
+.egg-right { animation: mergeRight 2.4s cubic-bezier(.6, 0, .2, 1) 0.4s forwards; }
+.egg-right > *, .egg-left > * { transition: opacity 0.4s; }
+.egg-badge { animation: glow 2.4s ease-out infinite; box-shadow: 0 0 0 0 rgba(230, 184, 74, 0.5); }
+.egg-gold-card { animation: pop 0.6s cubic-bezier(.2, 1.1, .3, 1) both; }
+.egg-splash { animation: splash 2.6s ease both; }
+.egg-fadein { animation: fade 1.6s ease both; }
+.egg-archive { animation: rise 0.6s cubic-bezier(.2, .7, .2, 1) both; }
+.egg-shake { animation: shake 0.5s ease; }
+.egg-trace { background: rgb(var(--fg) / 0.1); transition: background 200ms; }
+.egg-trace:hover, .egg-trace:focus-visible { background: rgb(var(--fg) / 0.5); }
+.gold-pulse .logo-tile { animation: goldLogo 4.5s ease both; }
+.snowflake { position: absolute; top: -10px; border-radius: 9999px; background: #fff; animation-name: snowfall; animation-timing-function: linear; animation-iteration-count: infinite; }
+
+@keyframes eggToast { from { opacity: 0; transform: translateX(40px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes load { to { width: 100%; } }
+@keyframes credits { to { transform: translateY(-120%); } }
+@keyframes wire { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mergeLeft { to { transform: translateX(38px); } }
+@keyframes mergeRight { to { transform: translateX(-38px); } }
+@keyframes splash { 0% { opacity: 0; transform: scale(0.9); } 25%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.04); } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes goldLogo { 0%, 100% { filter: none; } 15%, 80% { background: linear-gradient(145deg, #f6e3a8, #b8862a); box-shadow: 0 0 28px rgba(230, 184, 74, 0.8); filter: saturate(1.4); transform: scale(1.12) rotate(-4deg); } }
+@keyframes snowfall { to { transform: translate3d(24px, 110vh, 0); } }

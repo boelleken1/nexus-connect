@@ -13,3 +13,4 @@ class Identity:
     email_verified: bool
     nonce: str | None
     name: str | None
+    handle: str | None = None

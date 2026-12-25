@@ -305,3 +305,18 @@ export const ImagePlus = make('ImagePlus', (
   </>
 ))
 
+
+export const Trophy = make('Trophy', (
+  <>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" />
+  </>
+))
+
+export const Lock = make('Lock', (
+  <>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+    <path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" />
+  </>
+))
+
+export const Sparkle = make('Sparkle', <path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" />)

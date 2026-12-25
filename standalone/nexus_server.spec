@@ -16,13 +16,14 @@ if vendor.exists():
 hidden = []
 for package in ("app", "uvicorn", "websockets", "motor", "pymongo", "cryptography"):
     hidden += collect_submodules(package)
-hidden += ["bcrypt", "jwt", "httpx", "multipart"]
+hidden += ["bcrypt", "jwt", "httpx", "multipart", "velopack", "tkinter", "updater", "shell", "control", "intro"]
+hidden += collect_submodules("nexus_agent")
 if os.environ.get("NEXUS_BUNDLE_MOCK") == "1":
     hidden += collect_submodules("mongomock") + ["mongomock_motor"]
 
 a = Analysis(
     [str(root / "standalone" / "launcher.py")],
-    pathex=[str(root / "backend")],
+    pathex=[str(root / "backend"), str(root / "desktop-agent"), str(root / "standalone")],
     datas=datas,
     hiddenimports=hidden,
     excludes=["pytest", "numpy", "PIL"],

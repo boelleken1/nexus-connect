@@ -16,6 +16,27 @@ function preview(template: string, message: string) {
   return template.replace('{message}', message || '...')
 }
 
+function splitParts(command: string): string[] {
+  const words = command.split(' ')
+  if (words.length >= 4 && words[2].startsWith('@')) {
+    return [`${words[0]} ${words[1]} `, `${words[2]} `, words.slice(3).join(' ')]
+  }
+  return [command]
+}
+
+function Parts({ template, message }: { template: string; message: string }) {
+  const parts = splitParts(preview(template, message))
+  return (
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5" key={parts.join('|')} aria-label={`Pasted in ${parts.length} parts`}>
+      {parts.map((part, i) => (
+        <span key={i} className="part max-w-full !whitespace-pre-wrap break-all" style={{ ['--i' as string]: i }}>
+          {part}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export default function BroadcastPage() {
   const { can } = useAuth()
   const { presets, broadcasts, agent, refresh } = useLive()
@@ -24,7 +45,7 @@ export default function BroadcastPage() {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const broadcaster = can('broadcaster')
+  const broadcaster = can('user')
   const active = broadcasts.find((b) => ACTIVE_STATUSES.includes(b.status))
   const recent = broadcasts.filter((b) => b.id !== active?.id).slice(0, 5)
   const ready = agent.connected && !active
@@ -81,8 +102,7 @@ export default function BroadcastPage() {
         </span>
       </div>
 
-      {!broadcaster && <Notice tone="info">Your role can read broadcasts but not run them. Ask the owner for broadcaster access.</Notice>}
-      {broadcaster && !agent.connected && (
+            {broadcaster && !agent.connected && (
         <Notice tone="warn">
           Start the Nexus Connect desktop agent on the PC where you play and sign in with this account. Run unlocks as soon as it connects.
         </Notice>
@@ -100,7 +120,7 @@ export default function BroadcastPage() {
             <p className="muted break-words">{active.statusDetail}</p>
             <ol className="muted list-decimal space-y-1 pl-5 text-xs">
               <li>The agent counts down, then brings Roblox to the front and copies the command.</li>
-              <li>Open the chat in Roblox, press Ctrl+V, then Enter.</li>
+              <li>Open the chat in Roblox. With auto-paste on, the agent pastes the command in the parts shown on the card; otherwise press Ctrl+V. Press Enter yourself.</li>
               <li>Confirm in the agent so it is marked as sent. Nothing is marked sent before you confirm.</li>
             </ol>
             {broadcaster && (
@@ -122,7 +142,7 @@ export default function BroadcastPage() {
                 <div className="min-w-0">
                   <p className="break-words font-medium text-fg">{p.title}</p>
                   <p className="mt-1 break-words text-sm text-muted">{p.message}</p>
-                  <p className="mt-2 break-all font-mono text-[11px] text-muted">{preview(template, p.message)}</p>
+                  <p className="mt-2"><Parts template={template} message={p.message} /></p>
                 </div>
                 {broadcaster && (
                   <div className="flex items-center justify-between gap-2">
@@ -147,7 +167,7 @@ export default function BroadcastPage() {
               <label htmlFor="msg" className="mb-1.5 block text-sm text-muted">Message</label>
               <textarea id="msg" className="input min-h-[88px] resize-y" maxLength={MAX} value={message} onChange={(e) => setMessage(e.target.value.replace(/[\r\n]+/g, ' '))} required />
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span className="min-w-0 break-all font-mono">{preview(template, message.trim())}</span>
+                <span className="min-w-0"><Parts template={template} message={message.trim()} /></span>
                 <span>{message.length}/{MAX}</span>
               </div>
             </div>

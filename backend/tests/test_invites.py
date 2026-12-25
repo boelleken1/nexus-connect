@@ -5,45 +5,50 @@ from app.utils import discord
 from tests.helpers import USER_PASSWORD, admin, bearer, make_user, user_headers
 
 
-def invite(client, headers, email="friend@example.com", role="broadcaster"):
+def invite(client, headers, discord_name="friend", role="user"):
     limiter.clear()
-    return client.post("/api/auth/invites", headers=headers, json={"email": email, "role": role})
+    return client.post("/api/auth/invites", headers=headers, json={"discord": discord_name, "role": role})
 
 
 def test_invite_is_listed_and_can_be_removed(client):
     h = admin(client)
     r = invite(client, h)
-    assert r.status_code == 201 and r.json()["emailed"] is False
-    assert [i["email"] for i in client.get("/api/auth/invites", headers=h).json()] == ["friend@example.com"]
+    assert r.status_code == 201 and r.json()["discord"] == "friend"
+    assert [i["discord"] for i in client.get("/api/auth/invites", headers=h).json()] == ["friend"]
     limiter.clear()
     assert client.delete(f"/api/auth/invites/{r.json()['id']}", headers=h).status_code == 204
     assert client.get("/api/auth/invites", headers=h).json() == []
 
 
-def test_cannot_invite_an_existing_account_or_a_bad_email(client):
+def test_cannot_invite_an_existing_account_or_a_bad_name(client):
     h = admin(client)
     make_user(client, h)
-    assert invite(client, h, "alice@example.com").status_code == 409
-    assert invite(client, h, "not-an-email").status_code == 422
-    assert "valid email" in invite(client, h, "not-an-email").json()["detail"]
+    from app.database import get_db
+
+    async def mark():
+        await get_db().users.update_one({"username": "alice"}, {"$set": {"discordLower": "alice"}})
+
+    client.portal.call(mark)
+    assert invite(client, h, "@Alice").status_code == 409
+    assert invite(client, h, "no spaces allowed").status_code == 422
+    assert "Discord username" in invite(client, h, "x").json()["detail"] or invite(client, h, "x").status_code == 422
 
 
-def test_admin_cannot_invite_above_their_role_and_viewer_cannot_invite(client):
+def test_only_the_owner_can_invite_and_nobody_can_invite_an_owner(client):
     h = admin(client)
-    make_user(client, h, "boss", "admin", "boss@example.com")
-    make_user(client, h, "low", "viewer", "low@example.com")
+    make_user(client, h, "low", "user", "low@example.com")
     assert invite(client, user_headers(client, "low")).status_code == 403
-    assert invite(client, user_headers(client, "boss"), role="admin").status_code == 403
+    assert invite(client, h, role="owner").status_code == 422
 
 
 def test_invited_person_signs_up_with_discord_even_when_signup_is_off(client, monkeypatch):
     h = admin(client)
     limiter.clear()
     client.put("/api/admin/sso", headers=h, json={"allowSignup": False, "discordClientId": "123456789012345678", "discordClientSecret": "s"})
-    invite(client, h, "friend@example.com", "broadcaster")
+    invite(client, h, "friend", "user")
 
     async def fake_identity(code, client_id, client_secret, redirect_uri):
-        return discord.Identity("discord", "d-9", "friend@example.com", True, None, "friend")
+        return discord.Identity("discord", "d-9", None, False, None, "Friend", "friend")
 
     monkeypatch.setattr(discord, "fetch_identity", fake_identity)
     limiter.clear()
@@ -51,7 +56,7 @@ def test_invited_person_signs_up_with_discord_even_when_signup_is_off(client, mo
     limiter.clear()
     r = client.post("/api/auth/oauth/discord/login", json={"code": "abcdefgh1234", "state": state})
     assert r.status_code == 200, r.text
-    assert r.json()["user"]["role"] == "broadcaster"
+    assert r.json()["user"]["role"] == "user"
     assert client.get("/api/auth/invites", headers=h).json() == []
 
 
@@ -61,7 +66,7 @@ def test_uninvited_discord_person_is_refused_when_signup_is_off(client, monkeypa
     client.put("/api/admin/sso", headers=h, json={"allowSignup": False, "discordClientId": "123456789012345678", "discordClientSecret": "s"})
 
     async def fake_identity(code, client_id, client_secret, redirect_uri):
-        return discord.Identity("discord", "d-10", "stranger@example.com", True, None, "stranger")
+        return discord.Identity("discord", "d-10", None, False, None, "stranger", "stranger")
 
     monkeypatch.setattr(discord, "fetch_identity", fake_identity)
     limiter.clear()
@@ -131,7 +136,7 @@ def test_installed_app_header_counts_as_the_app(client):
 
 def test_agent_can_be_remembered_and_forgotten(client):
     h = admin(client)
-    make_user(client, h, "caster", "broadcaster", "caster@example.com")
+    make_user(client, h, "caster", "user", "caster@example.com")
     uh = user_headers(client, "caster")
     limiter.clear()
     code = client.post("/api/agent/pair", headers=uh).json()["code"]
@@ -154,9 +159,9 @@ def test_agent_can_be_remembered_and_forgotten(client):
     assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 401
 
 
-def test_remembered_agent_stops_when_the_role_is_lowered(client):
+def test_remembered_agent_stops_when_the_account_is_disabled(client):
     h = admin(client)
-    made = make_user(client, h, "caster", "broadcaster", "caster@example.com")
+    made = make_user(client, h, "caster", "user", "caster@example.com")
     uh = user_headers(client, "caster")
     limiter.clear()
     code = client.post("/api/agent/pair", headers=uh).json()["code"]
@@ -164,7 +169,7 @@ def test_remembered_agent_stops_when_the_role_is_lowered(client):
     limiter.clear()
     key = client.post("/api/agent/pair/redeem", json={"code": code, "remember": True, **agent}).json()["deviceKey"]
     limiter.clear()
-    assert client.patch(f"/api/auth/users/{made['id']}", headers=h, json={"role": "viewer"}).status_code == 200
+    assert client.patch(f"/api/auth/users/{made['id']}", headers=h, json={"disabled": True}).status_code == 200
     limiter.clear()
     assert client.post("/api/agent/resume", json={"deviceKey": key, **agent}).status_code == 403
 

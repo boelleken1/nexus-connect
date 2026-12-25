@@ -1,4 +1,5 @@
 import asyncio
+import threading
 import time
 import uuid
 
@@ -224,7 +225,7 @@ def test_duplicate_job_events_are_processed_once(world):
 def test_jobs_never_reach_another_users_agent(world):
     async def scenario():
         other_name = f"other{world.tag}"
-        await asyncio.to_thread(world.make_user, other_name, "broadcaster")
+        await asyncio.to_thread(world.make_user, other_name, "user")
         mine = await Agent(world).start()
         theirs = await Agent(world, username=other_name).start()
         broadcast = await asyncio.to_thread(world.send)
@@ -324,16 +325,12 @@ def test_shutdown_after_prepare_marks_unconfirmed_and_restores_clipboard(world):
     run(scenario())
 
 
-def test_wrong_password_and_viewer_role_cannot_sign_in(world):
+def test_wrong_password_cannot_sign_in(world):
     async def scenario():
         api = ApiClient(world.url, str(uuid.uuid4()), "PC", __version__)
         with pytest.raises(ApiError) as bad:
             await api.login(world.username, "not-the-password-1")
         assert bad.value.status == 401
-        await asyncio.to_thread(world.make_user, f"view{world.tag}", "viewer")
-        with pytest.raises(ApiError) as viewer:
-            await api.login(f"view{world.tag}", USER_PASSWORD)
-        assert viewer.value.status == 403
         await api.aclose()
 
     run(scenario())
@@ -445,11 +442,9 @@ def test_pairing_code_signs_the_agent_in_once(world):
     run(scenario())
 
 
-def test_pairing_needs_the_broadcaster_role(world):
-    viewer = f"viewer{world.tag}"
-    world.make_user(viewer, "viewer")
-    headers = world.web_headers(viewer)
-    assert world.http.post("/api/agent/pair", headers=headers).status_code == 403
+def test_a_signed_in_user_can_create_a_pairing_code(world):
+    assert world.http.post("/api/agent/pair", headers=world.web).status_code == 200
+    assert world.http.post("/api/agent/pair").status_code == 401
 
 
 def test_remembered_computer_signs_in_without_a_code(world, tmp_path):
@@ -485,5 +480,122 @@ def test_agent_connects_on_the_server_computer_without_any_code(world):
         result = await api.local()
         assert result.role == "owner" and api.token
         await api.aclose()
+
+    run(scenario())
+
+
+class LiveSession:
+    def __init__(self, world) -> None:
+        self.world = world
+        self.loop = asyncio.new_event_loop()
+        self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
+        self.thread.start()
+        self.future = None
+        self.controller = None
+        self.starts = 0
+        self.platform = FakePlatform()
+        self.ui = FakeUi()
+
+    async def _go(self):
+        config = AgentConfig(server_url=self.world.url, agent_id=str(uuid.uuid4()))
+        api = ApiClient(self.world.url, config.agent_id, "TESTPC", __version__)
+        self.controller = Controller(config, self.platform, self.ui, api, backoff=(0.1, 0.4), retry_delay=0.05)
+        await self.controller.login(self.world.username, USER_PASSWORD)
+        try:
+            return await self.controller.run()
+        finally:
+            await api.aclose()
+
+    def auto_start(self) -> bool:
+        self.starts += 1
+        self.future = asyncio.run_coroutine_threadsafe(self._go(), self.loop)
+        return True
+
+    def is_running(self) -> bool:
+        return self.future is not None and not self.future.done()
+
+    def stop_session(self) -> None:
+        if self.controller is not None:
+            self.controller.request_shutdown()
+        if self.future is not None:
+            self.future.result(timeout=15)
+
+    def online(self) -> bool:
+        return self.controller is not None and self.controller.state == "online"
+
+    def close(self) -> None:
+        self.loop.call_soon_threadsafe(self.loop.stop)
+
+
+def test_agent_starts_with_roblox_stops_when_it_closes_and_returns(world):
+    from nexus_agent.supervisor import ACTIVE, WAITING, RobloxSupervisor
+
+    session = LiveSession(world)
+    flag = {"roblox": True}
+    sup = RobloxSupervisor(session, lambda: flag["roblox"], poll=0.05, grace=0.2, backoff=(0.1, 0.4))
+
+    def wait(predicate, timeout=15.0):
+        end = time.time() + timeout
+        while time.time() < end:
+            if predicate():
+                return
+            time.sleep(0.05)
+        raise AssertionError("condition not reached in time")
+
+    sup.start()
+    try:
+        wait(lambda: sup.state == ACTIVE and session.online())
+        users = world.http.get("/api/agents/status", headers=world.web).json()
+        assert users["connected"] is True
+        flag["roblox"] = False
+        wait(lambda: sup.state == WAITING)
+        wait(lambda: not world.http.get("/api/agents/status", headers=world.web).json()["connected"])
+        flag["roblox"] = True
+        wait(lambda: sup.state == ACTIVE and session.starts == 2 and session.online())
+    finally:
+        sup.stop()
+        session.close()
+    assert sup.state == WAITING
+
+
+def test_split_command_pastes_in_three_parts():
+    from nexus_agent.models import split_command
+
+    assert split_command("message broadcast @all hello there  world") == ["message broadcast ", "@all ", "hello there  world"]
+    assert split_command("something custom {x}") == ["something custom {x}"]
+    assert split_command("message broadcast @all ") == ["message broadcast @all "]
+
+
+def test_default_broadcast_command_is_pasted_part_by_part(world):
+    async def scenario():
+        r = world.http.put("/api/admin/command", json={"template": "message broadcast @all {message}"}, headers=world.dev)
+        assert r.status_code == 200, r.text
+        agent = await Agent(world, auto_paste=True, panel_hotkey="ctrl+shift+p").start()
+        agent.ui.auto["ready"] = lambda ui: asyncio.get_running_loop().call_later(0.2, ui.on_discard)
+        await asyncio.to_thread(world.send, "hello players")
+        await agent.until(lambda: len(agent.ui.readies) == 1)
+        assert agent.ui.readies[0].pasted is True
+        assert agent.platform.hotkeys == [["ctrl", "shift", "p"]]
+        assert agent.platform.pasted == ["message broadcast ", "@all ", "hello players"]
+        flat = [part for combo in agent.platform.hotkeys for part in combo]
+        assert "enter" not in flat
+        await agent.stop()
+
+    run(scenario())
+
+
+def test_failed_paste_leaves_the_whole_command_on_the_clipboard(world):
+    async def scenario():
+        r = world.http.put("/api/admin/command", json={"template": "message broadcast @all {message}"}, headers=world.dev)
+        assert r.status_code == 200, r.text
+        agent = await Agent(world, auto_paste=True, panel_hotkey="ctrl+shift+p").start()
+        agent.platform.paste_ok = False
+        agent.ui.auto["ready"] = lambda ui: asyncio.get_running_loop().call_later(0.2, ui.on_discard)
+        await asyncio.to_thread(world.send, "hello players")
+        await agent.until(lambda: len(agent.ui.readies) == 1)
+        assert agent.ui.readies[0].pasted is False
+        assert agent.platform.pastes == 1
+        assert agent.platform.set_calls[-1] == "message broadcast @all hello players"
+        await agent.stop()
 
     run(scenario())

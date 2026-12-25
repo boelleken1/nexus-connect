@@ -10,9 +10,12 @@ import '@fontsource/outfit/latin-500.css'
 import '@fontsource/outfit/latin-600.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './index.css'
+import './eggs/eggs.css'
 import { applyTheme, storedTheme } from './lib/theme'
+import { applySkin, storedSkin } from './eggs/skins'
 
 applyTheme(storedTheme())
+applySkin(storedSkin())
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

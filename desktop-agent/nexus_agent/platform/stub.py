@@ -10,6 +10,9 @@ class UnsupportedPlatform:
     def find_game(self) -> GameWindow | None:
         return None
 
+    def roblox_running(self) -> bool:
+        return False
+
     def describe_windows(self) -> list[str]:
         return []
 

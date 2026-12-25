@@ -152,7 +152,27 @@ html[data-motion='reduced'] *, html[data-motion='reduced'] *::before, html[data-
   .input[aria-invalid='true'] { @apply border-blood/70 focus:border-blood focus:ring-blood/25; }
   .muted { @apply text-sm text-muted; }
   .rise { animation: rise 0.6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-  .page-in { animation: rise 0.35s cubic-bezier(.2, .7, .2, 1) both; }
+  .page-in { animation: pageIn 0.5s cubic-bezier(.2, .7, .2, 1) both; }
+  .pop { animation: pop 0.45s cubic-bezier(.2, 1.2, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .slide-in { animation: slideIn 0.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+  .float { animation: float 5s ease-in-out infinite; }
+  .pulse-dot { position: relative; }
+  .pulse-dot::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: inherit; animation: ping 1.8s cubic-bezier(0, 0, .2, 1) infinite; }
+  .skeleton { position: relative; overflow: hidden; border-radius: 0.75rem; background: rgb(var(--surface) / 0.1); }
+  .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.22), transparent); animation: shimmer 1.4s ease-in-out infinite; }
+  .lift { transition: transform 320ms cubic-bezier(.2, .8, .3, 1), box-shadow 320ms, border-color 320ms; will-change: transform; }
+  .lift:hover { transform: translateY(-5px); border-color: rgb(var(--edge) / 0.4); box-shadow: 0 30px 50px -26px rgba(10, 0, 50, 0.9), 0 0 0 1px rgb(var(--brand) / 0.25); }
+  .lift:active { transform: translateY(-1px) scale(0.99); transition-duration: 90ms; }
+  .sheen { position: relative; overflow: hidden; }
+  .sheen::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; transform: translateX(-120%) skewX(-18deg); width: 45%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent); }
+  .sheen:hover::before { transform: translateX(320%) skewX(-18deg); transition: transform 900ms cubic-bezier(.2, .6, .3, 1); }
+  .chip { @apply inline-flex select-none items-center gap-1.5 whitespace-nowrap rounded-full border border-edge/25 bg-surface/10 px-3.5 py-1.5 text-sm text-muted; transition: transform 160ms cubic-bezier(.2, .8, .3, 1), background-color 160ms, color 160ms, border-color 160ms, box-shadow 200ms; }
+  .chip:hover { @apply border-edge/50 text-fg; transform: translateY(-1px); }
+  .chip:active { transform: scale(0.95); }
+  .chip[aria-pressed='true'] { @apply border-transparent bg-brand text-white; box-shadow: 0 10px 22px -12px rgb(var(--brand) / 0.9); }
+  .arrow-slide svg { transition: transform 260ms cubic-bezier(.2, .8, .3, 1); }
+  .group:hover .arrow-slide svg { transform: translateX(5px); }
+  .part { @apply inline-block rounded-lg border border-edge/25 bg-surface/10 px-2.5 py-1 font-mono text-xs text-fg; white-space: pre; animation: pop 0.4s cubic-bezier(.2, 1.2, .3, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
   .logo-tile {
     background: linear-gradient(145deg, #5a1fb8 0%, #260a66 100%);
     box-shadow: 0 8px 20px -10px rgba(20, 6, 70, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -160,6 +180,13 @@ html[data-motion='reduced'] *, html[data-motion='reduced'] *::before, html[data-
 }
 
 @keyframes ripple { from { transform: scale(0); opacity: 0.4; } to { transform: scale(1); opacity: 0; } }
+@keyframes pageIn { from { opacity: 0; transform: translateY(16px) scale(0.99); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.85) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--brand) / 0.55); } 50% { box-shadow: 0 0 0 10px rgb(var(--brand) / 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 @layer base {

@@ -3,7 +3,7 @@ import { api, setUnauthorizedHandler, tokenStore } from './api'
 import type { Role, User } from './types'
 import type { OAuthProvider } from './sso'
 
-const RANK: Record<Role, number> = { viewer: 0, broadcaster: 1, admin: 2, owner: 3 }
+const RANK: Record<Role, number> = { user: 0, owner: 1 }
 
 interface AuthValue {
   user: User | null

@@ -19,7 +19,7 @@ async def list_presets(_: dict = Depends(current_user)):
 
 
 @router.post("", status_code=201)
-async def create_preset(body: PresetCreate, request: Request, user: dict = Depends(require_role("broadcaster"))):
+async def create_preset(body: PresetCreate, request: Request, user: dict = Depends(require_role("user"))):
     db = get_db()
     if await db.presets.count_documents({}) >= 200:
         raise HTTPException(status_code=409, detail="You have too many saved broadcasts. Remove some first")
@@ -37,12 +37,12 @@ async def create_preset(body: PresetCreate, request: Request, user: dict = Depen
 
 
 @router.delete("/{preset_id}", status_code=204)
-async def delete_preset(preset_id: str, request: Request, user: dict = Depends(require_role("broadcaster"))):
+async def delete_preset(preset_id: str, request: Request, user: dict = Depends(require_role("user"))):
     db = get_db()
     doc = await db.presets.find_one({"_id": to_oid(preset_id)})
     if not doc:
         raise HTTPException(status_code=404, detail="Not found")
-    if doc["createdBy"] != str(user["_id"]) and ROLE_RANK[user["role"]] < ROLE_RANK["admin"]:
+    if doc["createdBy"] != str(user["_id"]) and ROLE_RANK[user["role"]] < ROLE_RANK["owner"]:
         raise HTTPException(status_code=403, detail="Only the creator or an admin can remove this")
     await db.presets.delete_one({"_id": doc["_id"]})
     await audit(db, str(user["_id"]), "preset.delete", preset_id, ip=client_ip(request))

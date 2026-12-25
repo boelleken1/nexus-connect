@@ -11,6 +11,11 @@ on:
         description: "Version number to stamp into the build, for example 0.2.0"
         required: false
         default: "0.1.0"
+      publish:
+        description: "Publish the result as a GitHub release (needed for auto-update)"
+        type: boolean
+        required: false
+        default: false
   push:
     tags:
       - "v*"
@@ -29,8 +34,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: choco install innosetup -y --no-progress
-        shell: pwsh
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
       - name: Work out the version
         id: ver
         shell: pwsh
@@ -40,13 +46,17 @@ jobs:
           "value=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       - run: ./standalone/build.ps1 -MongodUrl "${{ inputs.mongod_url }}" -Version "${{ steps.ver.outputs.value }}"
         shell: pwsh
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
       - uses: actions/upload-artifact@v4
         with:
-          name: NexusConnectSetup
-          path: standalone/Output/NexusConnectSetup.exe
+          name: NexusConnect-Releases
+          path: Releases
       - name: Publish the release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: standalone/Output/NexusConnectSetup.exe
-          generate_release_notes: true
+        if: github.ref_type == 'tag' || inputs.publish
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $env:PATH = "$env:PATH;$env:USERPROFILE\.dotnet\tools"
+          vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token $env:GITHUB_TOKEN --publish --releaseName "Nexus Connect ${{ steps.ver.outputs.value }}" --tag "v${{ steps.ver.outputs.value }}" --outputDir Releases

@@ -68,31 +68,23 @@ def clean_redirect(value: str | None, label: str = "Redirect URL") -> str | None
     return text
 
 
-KEEP = object()
-
-
-async def save_sso(
-    db,
-    allow_signup: bool,
-    google_id: str | None = None,
-    google_secret=KEEP,
-    google_redirect: str | None = None,
-    discord_id: str | None = None,
-    discord_secret=KEEP,
-    discord_redirect: str | None = None,
-) -> None:
-    values = {
-        "allowSignup": allow_signup,
-        "googleClientId": clean_id(google_id, "Google client ID"),
-        "googleRedirectUri": clean_redirect(google_redirect, "Google redirect URL"),
-        "discordClientId": clean_id(discord_id, "Discord client ID"),
-        "discordRedirectUri": clean_redirect(discord_redirect, "Discord redirect URL"),
+async def save_sso(db, changes: dict) -> None:
+    cleaners = {
+        "allowSignup": lambda v: bool(v),
+        "googleClientId": lambda v: clean_id(v, "Google client ID"),
+        "googleClientSecret": lambda v: clean_id(v, "Google client secret"),
+        "googleRedirectUri": lambda v: clean_redirect(v, "Google redirect URL"),
+        "discordClientId": lambda v: clean_id(v, "Discord client ID"),
+        "discordClientSecret": lambda v: clean_id(v, "Discord client secret"),
+        "discordRedirectUri": lambda v: clean_redirect(v, "Discord redirect URL"),
     }
-    if google_secret is not KEEP:
-        values["googleClientSecret"] = clean_id(google_secret, "Google client secret")
-    if discord_secret is not KEEP:
-        values["discordClientSecret"] = clean_id(discord_secret, "Discord client secret")
-    await db.appConfig.update_one({"_id": SSO_ID}, {"$set": values}, upsert=True)
+    values = {}
+    for key, value in changes.items():
+        if key == "allowSignup" and value is None:
+            continue
+        values[key] = cleaners[key](value)
+    if values:
+        await db.appConfig.update_one({"_id": SSO_ID}, {"$set": values}, upsert=True)
 
 
 async def get_command(db) -> str:

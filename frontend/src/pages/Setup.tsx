@@ -8,7 +8,41 @@ import { UsernameField } from '../lib/fields'
 import { MIN_PASSWORD, passwordProblem, usernameProblem } from '../lib/validate'
 import { Mark } from '../components/Effects'
 
-export default function Setup({ onDone, allowed }: { onDone: () => void; allowed: boolean }) {
+function JoinServer() {
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+  const join = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await api.post('/api/shell/join', { url: url.trim() })
+      setDone(true)
+    } catch (err) {
+      setError(friendly(err))
+      setBusy(false)
+    }
+  }
+  return (
+    <form onSubmit={join} noValidate className="glass mt-4 min-w-0 space-y-3 p-7">
+      <h2 className="!text-lg">Joining a friend's server instead?</h2>
+      <p className="muted">If someone else runs Nexus Connect and sent you their address, enter it here. This copy then connects to their server and you will not create a second owner.</p>
+      {error && <ErrorBox message={error} />}
+      {done ? (
+        <Notice tone="info">Restarting Nexus Connect and connecting to the server...</Notice>
+      ) : (
+        <>
+          <Field id="js" label="Server address"><input id="js" className="input" placeholder="https://their-server.example.com" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={300} /></Field>
+          <button className="btn w-full" disabled={busy || !url.trim()}>{busy && <Loader2 size={16} className="animate-spin" />} Connect to that server</button>
+        </>
+      )}
+    </form>
+  )
+}
+
+export default function Setup({ onDone, allowed, canJoin = false }: { onDone: () => void; allowed: boolean; canJoin?: boolean }) {
   const { adopt } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -63,6 +97,7 @@ export default function Setup({ onDone, allowed }: { onDone: () => void; allowed
             {busy && <Loader2 size={16} className="animate-spin" />} Create owner account
           </button>
         </form>
+        {canJoin && <JoinServer />}
       </div>
     </div>
   )

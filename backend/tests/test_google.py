@@ -82,23 +82,13 @@ def test_saved_redirect_overrides_the_browser(client, fake_google):
 
 def test_login_exchanges_with_the_same_redirect(client, fake_google):
     h = admin(client)
-    make_user(client, h)
-    configure(client, h)
+    configure(client, h, allowSignup=True)
     state, _ = start(client)
     r = callback(client, state)
     assert r.status_code == 200, r.text
     assert r.json()["user"]["providers"] == ["google"]
     assert fake_google["redirects"] == [REDIRECT]
     assert callback(client, state).status_code == 401
-
-
-def test_unverified_google_email_is_refused(client, fake_google):
-    h = admin(client)
-    make_user(client, h)
-    configure(client, h)
-    fake_google["user"]["verified"] = False
-    state, _ = start(client)
-    assert callback(client, state).status_code == 403
 
 
 def test_google_failure_is_a_401(client, fake_google):
@@ -121,3 +111,29 @@ def test_link_and_unlink_google(client, fake_google):
     limiter.clear()
     gone = client.delete("/api/auth/sso/google", headers=headers)
     assert gone.status_code == 200 and gone.json()["providers"] == []
+
+
+def test_sign_in_with_discord_first_then_connect_google_and_use_either(client, fake_google, monkeypatch):
+    from app.utils import discord
+
+    async def fake_discord(code, client_id, client_secret, redirect_uri):
+        return discord.Identity("discord", "d-77", None, False, None, "Yowzer", "yowzer")
+
+    monkeypatch.setattr(discord, "fetch_identity", fake_discord)
+    h = admin(client)
+    configure(client, h, allowSignup=True, discordClientId="123456789012345678", discordClientSecret="d-secret", discordRedirectUri="http://127.0.0.1:8080/auth/discord")
+    limiter.clear()
+    dstate = parse_qs(urlsplit(client.post("/api/auth/oauth/discord/start", json={}).json()["url"]).query)["state"][0]
+    limiter.clear()
+    first = client.post("/api/auth/oauth/discord/login", json={"code": "abcdefgh1234", "state": dstate})
+    assert first.status_code == 200, first.text
+    token = first.json()["accessToken"]
+    assert first.json()["user"]["providers"] == ["discord"]
+    state, _ = start(client, "link")
+    linked = callback(client, state, "link", headers=bearer(token))
+    assert linked.status_code == 200, linked.text
+    assert sorted(linked.json()["providers"]) == ["discord", "google"]
+    state2, _ = start(client)
+    again = callback(client, state2)
+    assert again.status_code == 200
+    assert again.json()["user"]["id"] == first.json()["user"]["id"]

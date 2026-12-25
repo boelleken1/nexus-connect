@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NexusIcon } from '../lib/icons'
+import { IN_APP } from '../lib/api'
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -32,7 +33,7 @@ function markSeen() {
 }
 
 export function Intro() {
-  const [visible, setVisible] = useState(() => !introShown && !seenThisSession() && !reduced())
+  const [visible, setVisible] = useState(() => !introShown && !seenThisSession() && !reduced() && !IN_APP)
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
@@ -51,14 +52,14 @@ export function Intro() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-black"
+      className="fixed inset-0 z-[100] h-screen w-screen cursor-pointer overflow-hidden bg-black"
       style={{ opacity: leaving ? 0 : 1, transition: 'opacity 700ms ease' }}
       onClick={leave}
       onKeyDown={leave}
       role="presentation"
     >
       <video
-        className="h-full w-full object-contain"
+        className="fixed inset-0 h-screen w-screen object-cover"
         src="/startup.mp4"
         autoPlay
         muted

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Eye, EyeOff, Loader2, X } from './icons'
 import type { Broadcast, BroadcastStatus } from './types'
 
@@ -28,7 +28,10 @@ const pill = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounde
 export const ACTIVE_STATUSES: BroadcastStatus[] = ['pending', 'countdown', 'prepared']
 
 export function StatusBadge({ status }: { status: BroadcastStatus }) {
-  return <span className={`${pill} ${STATUS_TONE[status]}`}>{STATUS_LABEL[status]}</span>
+  return <span className={`${pill} ${STATUS_TONE[status]}`}>
+      {ACTIVE_STATUSES.includes(status) && <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-current" />}
+      {STATUS_LABEL[status]}
+    </span>
 }
 
 export function deliveryNote(b: Pick<Broadcast, 'status' | 'deliveryMode'>): string | null {
@@ -41,14 +44,16 @@ export function Panel({
   action,
   children,
   className = '',
+  id,
 }: {
   title?: string
   action?: ReactNode
   children: ReactNode
   className?: string
+  id?: string
 }) {
   return (
-    <section className={`glass p-4 md:p-5 ${className}`}>
+    <section id={id} className={`glass rise scroll-mt-6 p-4 md:p-5 ${className}`}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && <h2 className="text-base font-semibold text-fg">{title}</h2>}
@@ -58,6 +63,52 @@ export function Panel({
       {children}
     </section>
   )
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`skeleton ${className}`} aria-hidden="true" />
+}
+
+export function SkeletonRows({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-3 py-2" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="slide-in flex items-center gap-3" style={{ ['--i' as string]: i }}>
+          <Skeleton className="h-10 w-10 shrink-0 !rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-3/4" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          <Skeleton className="h-6 w-16 !rounded-full" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function useCountUp(target: number, ms = 900) {
+  const [value, setValue] = useState(0)
+  const from = useRef(0)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setValue(target)
+      return
+    }
+    const start = performance.now()
+    const begin = from.current
+    let raf = 0
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms)
+      const eased = 1 - Math.pow(1 - t, 3)
+      const next = Math.round(begin + (target - begin) * eased)
+      from.current = next
+      setValue(next)
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return value
 }
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
@@ -70,7 +121,13 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
 
 export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="space-y-1 py-6">
+    <div className="flex flex-col items-center space-y-1 py-8 text-center">
+      <svg className="float mb-3" width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+        <circle cx="42" cy="42" r="30" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+        <circle cx="42" cy="42" r="19" stroke="currentColor" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="4 6" />
+        <circle cx="42" cy="42" r="6" className="fill-brand" />
+        <circle cx="66" cy="24" r="3.5" fill="#ffc46b" />
+      </svg>
       <p className="text-sm font-medium text-fg">{title}</p>
       {hint && <p className="muted max-w-md">{hint}</p>}
       {action && <div className="pt-2">{action}</div>}

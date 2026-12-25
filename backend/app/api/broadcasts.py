@@ -41,7 +41,7 @@ async def list_broadcasts(
 async def create_broadcast(
     body: BroadcastCreate,
     request: Request,
-    user: dict = Depends(require_role("broadcaster")),
+    user: dict = Depends(require_role("user")),
     svc=Depends(get_broadcasts),
 ):
     doc = await svc.create(user, body.message)
@@ -58,7 +58,7 @@ async def get_broadcast(broadcast_id: str, _: dict = Depends(current_user), svc=
 async def run_again(
     broadcast_id: str,
     request: Request,
-    user: dict = Depends(require_role("broadcaster")),
+    user: dict = Depends(require_role("user")),
     svc=Depends(get_broadcasts),
 ):
     doc = await svc.retry(broadcast_id, user)
@@ -70,11 +70,11 @@ async def run_again(
 async def delete_broadcast(
     broadcast_id: str,
     request: Request,
-    user: dict = Depends(require_role("broadcaster")),
+    user: dict = Depends(require_role("user")),
     svc=Depends(get_broadcasts),
 ):
     doc = await svc.get_doc(broadcast_id)
-    if doc["senderId"] != str(user["_id"]) and ROLE_RANK[user["role"]] < ROLE_RANK["admin"]:
+    if doc["senderId"] != str(user["_id"]) and ROLE_RANK[user["role"]] < ROLE_RANK["owner"]:
         raise HTTPException(status_code=403, detail="Only the sender or an admin can remove this broadcast")
     await svc.delete(broadcast_id)
     await audit(get_db(), str(user["_id"]), "broadcast.delete", broadcast_id, ip=client_ip(request))
@@ -84,11 +84,11 @@ async def delete_broadcast(
 async def cancel_broadcast(
     broadcast_id: str,
     request: Request,
-    user: dict = Depends(require_role("broadcaster")),
+    user: dict = Depends(require_role("user")),
     svc=Depends(get_broadcasts),
 ):
     doc = await svc.get_doc(broadcast_id)
-    if doc["senderId"] != str(user["_id"]) and ROLE_RANK[user["role"]] < ROLE_RANK["admin"]:
+    if doc["senderId"] != str(user["_id"]) and ROLE_RANK[user["role"]] < ROLE_RANK["owner"]:
         raise HTTPException(status_code=403, detail="Only the sender or an admin can cancel this broadcast")
     updated = await svc.cancel(broadcast_id, user)
     await audit(get_db(), str(user["_id"]), "broadcast.cancel_requested", broadcast_id, ip=client_ip(request))

@@ -301,6 +301,19 @@ class WindowsPlatform:
                 return window
         return found[0]
 
+    def roblox_running(self) -> bool:
+        wanted = process_names(self._config.game_process_names)
+        try:
+            names = {name.lower() for name in self._snapshot_names().values()}
+        except Exception:
+            names = set()
+        if names & wanted:
+            return True
+        try:
+            return self.find_game() is not None
+        except Exception:
+            return False
+
     def describe_windows(self) -> list[str]:
         lines = []
         for window, window_class, ok in self._scan():

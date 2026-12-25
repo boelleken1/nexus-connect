@@ -41,23 +41,23 @@ if (-not (Test-Path (Join-Path $vendor "mongod.exe"))) {
     if ($license) { Copy-Item $license.FullName $vendor }
 }
 
-Write-Host "3/5 Building the server program"
+Write-Host "3/5 Building the app (PyInstaller, one folder)"
 python -m pip install --upgrade pip
-python -m pip install -r backend\requirements.txt pyinstaller==6.11.1
+python -m pip install -r backend\requirements.txt -r desktop-agent\requirements.txt -r standalone\requirements-app.txt pyinstaller==6.11.1
+$repoUrl = ""
+if ($env:GITHUB_REPOSITORY) { $repoUrl = "https://github.com/" + $env:GITHUB_REPOSITORY }
+if ($repoUrl) { Set-Content -Path (Join-Path $repo "standalone\assets\update-repo.txt") -Value $repoUrl -Encoding ascii }
 python -m PyInstaller --noconfirm --clean --distpath dist --workpath build standalone\nexus_server.spec
 
-Write-Host "4/5 Building the desktop agent"
-Push-Location desktop-agent
-python -m pip install -r requirements.txt
-python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging\nexus_agent.spec
-Pop-Location
+Write-Host "4/5 Installing the Velopack packer (vpk)"
+dotnet tool update -g vpk
+$env:PATH = "$env:PATH;$env:USERPROFILE\.dotnet\tools"
 
-Write-Host "5/5 Building the installer"
-$iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
-if (-not $iscc) {
-    $options = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")
-    $iscc = $options | Where-Object { Test-Path $_ } | Select-Object -First 1
+Write-Host "5/5 Packing the installer and update files"
+$releases = Join-Path $repo "Releases"
+New-Item -ItemType Directory -Force $releases | Out-Null
+if ($repoUrl) {
+    try { vpk download github --repoUrl $repoUrl --outputDir $releases } catch { Write-Host "No earlier release to download (first release or offline). Continuing." }
 }
-if (-not $iscc) { throw "Inno Setup 6 was not found. Install it from https://jrsoftware.org/isinfo.php" }
-& $iscc "/DAppVersion=$Version" standalone\installer.iss
-Write-Host "Done: standalone\Output\NexusConnectSetup.exe"
+vpk pack --packId NexusConnectApp --packTitle "Nexus Connect" --packVersion $Version --packDir (Join-Path $repo "dist\NexusConnect") --mainExe NexusConnect.exe --icon (Join-Path $repo "standalone\assets\nexus.ico") --outputDir $releases
+Write-Host "Done. The installer and update files are in the Releases folder."

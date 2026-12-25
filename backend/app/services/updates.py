@@ -4,7 +4,6 @@ import time
 import httpx
 
 REPO_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$")
-SETUP_ASSET = "NexusConnectSetup.exe"
 SUCCESS_TTL = 3600
 FAILURE_TTL = 300
 NOTES_LIMIT = 800
@@ -44,7 +43,7 @@ def summarize(release: dict, current: str) -> dict:
     latest = tag.lstrip("vV") if isinstance(tag, str) else None
     download = None
     for asset in release.get("assets") or []:
-        if isinstance(asset, dict) and asset.get("name") == SETUP_ASSET:
+        if isinstance(asset, dict) and str(asset.get("name", "")).endswith("Setup.exe"):
             download = safe_url(asset.get("browser_download_url"))
             break
     page = safe_url(release.get("html_url"))
