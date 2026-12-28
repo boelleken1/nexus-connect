@@ -3,11 +3,7 @@ import { Search } from '../lib/icons'
 import { api, errText } from '../lib/api'
 import { useLive } from '../lib/live'
 import type { Broadcast } from '../lib/types'
-<<<<<<< HEAD
 import { Empty, ErrorBox, Panel, STATUSES, STATUS_LABEL, SkeletonRows, StatusBadge, deliveryNote, fmt } from '../lib/ui'
-=======
-import { Empty, ErrorBox, Panel, STATUSES, STATUS_LABEL, Spinner, StatusBadge, deliveryNote, fmt } from '../lib/ui'
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 interface Page {
   items: Broadcast[]
@@ -58,7 +54,6 @@ export default function History() {
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input className="input !pl-9" placeholder="Search messages" aria-label="Search messages" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} maxLength={100} />
           </div>
-<<<<<<< HEAD
         </div>
         <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
           {['', ...STATUSES].map((s) => (
@@ -69,26 +64,12 @@ export default function History() {
         </div>
         {loading && data.items.length === 0 ? (
           <SkeletonRows rows={5} />
-=======
-          <select className="input !w-auto min-w-0" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
-            <option value="">All statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          </select>
-        </div>
-        {loading && data.items.length === 0 ? (
-          <Spinner />
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         ) : data.items.length === 0 ? (
           <Empty title="Nothing here" hint="Broadcasts you run will show up in this list." />
         ) : (
           <ul className="divide-y divide-line">
-<<<<<<< HEAD
             {data.items.map((b, i) => (
               <li key={b.id} className="slide-in flex flex-wrap items-start justify-between gap-2 py-3" style={{ ['--i' as string]: Math.min(i, 8) }}>
-=======
-            {data.items.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-sm text-fg">{b.message}</p>
                   <p className="muted break-words text-xs">

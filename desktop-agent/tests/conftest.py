@@ -59,11 +59,7 @@ class World:
         r = self.http.put("/api/admin/command", json={"template": "TESTCMD {message}"}, headers=self.dev)
         assert r.status_code == 200, r.text
         self.username = f"caster{tag}"
-<<<<<<< HEAD
         self.make_user(self.username, "user")
-=======
-        self.make_user(self.username, "broadcaster")
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self.web = self.web_headers(self.username)
 
     def make_user(self, name: str, role: str) -> dict:

@@ -41,7 +41,6 @@ if (-not (Test-Path (Join-Path $vendor "mongod.exe"))) {
     if ($license) { Copy-Item $license.FullName $vendor }
 }
 
-<<<<<<< HEAD
 Write-Host "3/5 Building the app (PyInstaller, one folder)"
 python -m pip install --upgrade pip
 python -m pip install -r backend\requirements.txt -r desktop-agent\requirements.txt -r standalone\requirements-app.txt pyinstaller==6.11.1
@@ -62,25 +61,3 @@ if ($repoUrl) {
 }
 vpk pack --packId NexusConnectApp --packTitle "Nexus Connect" --packVersion $Version --packDir (Join-Path $repo "dist\NexusConnect") --mainExe NexusConnect.exe --icon (Join-Path $repo "standalone\assets\nexus.ico") --outputDir $releases
 Write-Host "Done. The installer and update files are in the Releases folder."
-=======
-Write-Host "3/5 Building the server program"
-python -m pip install --upgrade pip
-python -m pip install -r backend\requirements.txt pyinstaller==6.11.1
-python -m PyInstaller --noconfirm --clean --distpath dist --workpath build standalone\nexus_server.spec
-
-Write-Host "4/5 Building the desktop agent"
-Push-Location desktop-agent
-python -m pip install -r requirements.txt
-python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging\nexus_agent.spec
-Pop-Location
-
-Write-Host "5/5 Building the installer"
-$iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
-if (-not $iscc) {
-    $options = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")
-    $iscc = $options | Where-Object { Test-Path $_ } | Select-Object -First 1
-}
-if (-not $iscc) { throw "Inno Setup 6 was not found. Install it from https://jrsoftware.org/isinfo.php" }
-& $iscc "/DAppVersion=$Version" standalone\installer.iss
-Write-Host "Done: standalone\Output\NexusConnectSetup.exe"
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

@@ -12,11 +12,7 @@ export interface Toast {
 
 const DEFAULTS: UserSettings = {
   notifications: { toasts: true, failuresOnly: false },
-<<<<<<< HEAD
   appearance: { compact: false, reducedMotion: false, skin: 'normal' },
-=======
-  appearance: { compact: false, reducedMotion: false },
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 }
 
 interface Live {
@@ -135,12 +131,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         case 'broadcast.deleted':
           setBroadcasts((l) => l.filter((b) => b.id !== msg.data.id))
           break
-<<<<<<< HEAD
         case 'achievement.unlocked':
           window.dispatchEvent(new CustomEvent('nexus:achievement', { detail: msg.data }))
           break
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         case 'agent.presence':
           setAgent(msg.data as AgentStatus)
           break

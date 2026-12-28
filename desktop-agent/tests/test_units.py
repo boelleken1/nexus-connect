@@ -87,12 +87,9 @@ def test_roblox_detection_covers_store_hidden_and_browser_cases():
     assert is_roblox_window("Roblox", "Chrome_WidgetWin_1", "", names, "Roblox")
     assert not is_roblox_window("Roblox - Google Chrome", "Chrome_WidgetWin_1", "chrome.exe", names, "Roblox")
     assert not is_roblox_window("Roblox - Google Chrome", "Chrome_WidgetWin_1", "", names, "Roblox")
-<<<<<<< HEAD
     assert is_roblox_window("Roblox", "ApplicationFrameWindow", "ApplicationFrameHost.exe", names, "Roblox")
     assert is_roblox_window("Roblox", "SomeClass", "SomethingElse.exe", names, "Roblox")
     assert not is_roblox_window("Roblox", "Chrome_WidgetWin_1", "chrome.exe", names, "Roblox")
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     assert not is_roblox_window("Notepad", "Notepad", "notepad.exe", names, "Roblox")
     assert not is_roblox_window("", "Static", "RobloxPlayerBeta.exe", names, "Roblox")
     assert mentions_roblox("Roblox - Google Chrome", "x", "chrome.exe")

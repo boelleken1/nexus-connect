@@ -14,11 +14,7 @@ router = APIRouter(tags=["admin"])
 
 
 class SsoSettings(StrictModel):
-<<<<<<< HEAD
     allowSignup: bool | None = None
-=======
-    allowSignup: bool = False
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     googleClientId: str | None = Field(default=None, max_length=200)
     googleClientSecret: str | None = Field(default=None, max_length=200)
     googleRedirectUri: str | None = Field(default=None, max_length=300)
@@ -55,24 +51,9 @@ async def get_sso(_: dict = Depends(require_role("owner"))):
 @router.put("/api/admin/sso")
 async def put_sso(body: SsoSettings, request: Request, user: dict = Depends(require_role("owner"))):
     db = get_db()
-<<<<<<< HEAD
     changes = body.model_dump(exclude_unset=True)
     try:
         await app_config.save_sso(db, changes)
-=======
-    fields = body.model_fields_set
-    try:
-        await app_config.save_sso(
-            db,
-            body.allowSignup,
-            body.googleClientId,
-            body.googleClientSecret if "googleClientSecret" in fields else app_config.KEEP,
-            body.googleRedirectUri,
-            body.discordClientId,
-            body.discordClientSecret if "discordClientSecret" in fields else app_config.KEEP,
-            body.discordRedirectUri,
-        )
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     except app_config.ConfigError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     await audit(db, str(user["_id"]), "settings.sso_updated", ip=client_ip(request))

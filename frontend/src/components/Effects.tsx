@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NexusIcon } from '../lib/icons'
-<<<<<<< HEAD
 import { IN_APP } from '../lib/api'
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -36,11 +33,7 @@ function markSeen() {
 }
 
 export function Intro() {
-<<<<<<< HEAD
   const [visible, setVisible] = useState(() => !introShown && !seenThisSession() && !reduced() && !IN_APP)
-=======
-  const [visible, setVisible] = useState(() => !introShown && !seenThisSession() && !reduced())
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
@@ -59,22 +52,14 @@ export function Intro() {
 
   return (
     <div
-<<<<<<< HEAD
       className="fixed inset-0 z-[100] h-screen w-screen cursor-pointer overflow-hidden bg-black"
-=======
-      className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-black"
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
       style={{ opacity: leaving ? 0 : 1, transition: 'opacity 700ms ease' }}
       onClick={leave}
       onKeyDown={leave}
       role="presentation"
     >
       <video
-<<<<<<< HEAD
         className="media-art fixed inset-0 h-screen w-screen object-cover"
-=======
-        className="h-full w-full object-contain"
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         src="/startup.mp4"
         autoPlay
         muted

@@ -64,13 +64,10 @@ class AgentSocket:
             raise SocketRejected(close_code(exc)) from exc
         raise SocketRejected(getattr(self._ws, "close_code", None))
 
-<<<<<<< HEAD
     async def send(self, payload: dict) -> None:
         if self._ws is not None:
             await self._ws.send(json.dumps(payload))
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     async def close(self) -> None:
         if self._pinger:
             self._pinger.cancel()

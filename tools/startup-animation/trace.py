@@ -1,16 +1,9 @@
-<<<<<<< HEAD
 import os
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 import json
 import cv2
 import numpy as np
 
-<<<<<<< HEAD
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo-source.jpg")
-=======
-SRC = "/mnt/user-data/attachments/9f5400b3-a96e-5746-b090-9c68f21ae1a2/7c2ade12-image.jpg"
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 UP = 8
 
 img = cv2.imread(SRC)
@@ -63,8 +56,4 @@ print("shapes", len(shapes), [len(p) for p in shapes], "iou", round(float(inter 
 for pts in shapes:
     print(np.round(pts, 1).tolist())
 print("fits", [[[round(v, 3) for v in ch] for ch in f] for f in fits])
-<<<<<<< HEAD
 json.dump({"x0": int(x0), "y0": int(y0), "src": "logo-source.jpg", "width": a.shape[1], "height": a.shape[0], "shapes": [p.tolist() for p in shapes], "fits": fits}, open("logo.json", "w"))
-=======
-json.dump({"x0": int(x0), "y0": int(y0), "src": SRC, "width": a.shape[1], "height": a.shape[0], "shapes": [p.tolist() for p in shapes], "fits": fits}, open("logo.json", "w"))
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

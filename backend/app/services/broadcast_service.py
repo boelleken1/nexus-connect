@@ -35,11 +35,7 @@ class BroadcastService:
             raise HTTPException(status_code=404, detail="Broadcast not found")
         return doc
 
-<<<<<<< HEAD
     async def create(self, user: dict, message: str, auto: bool = False) -> dict:
-=======
-    async def create(self, user: dict, message: str) -> dict:
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         if not await self.agents.is_online(str(user["_id"])):
             raise HTTPException(status_code=409, detail=NO_AGENT_DETAIL)
         created = now()
@@ -55,10 +51,7 @@ class BroadcastService:
             "deliveryMode": None,
             "deliveryReference": None,
             "agentJobActive": False,
-<<<<<<< HEAD
             "auto": auto,
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         }
         res = await self.db.broadcasts.insert_one(doc)
         doc["_id"] = res.inserted_id

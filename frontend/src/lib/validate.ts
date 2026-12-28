@@ -22,7 +22,6 @@ export function passwordProblem(value: string): string | null {
   const missing = MIN_PASSWORD - value.length
   return missing > 0 ? `The password needs ${missing} more character${missing === 1 ? '' : 's'} (at least ${MIN_PASSWORD}).` : null
 }
-<<<<<<< HEAD
 
 export const NAME_RULE = "Names can only contain letters, numbers, spaces and . ' _ -"
 
@@ -35,5 +34,3 @@ export function displayNameProblem(value: string): string | null {
 export function stripUnsafeName(value: string): string {
   return value.replace(/[^\p{L}\p{M}\p{N} .'_-]/gu, '')
 }
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

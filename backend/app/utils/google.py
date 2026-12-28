@@ -7,11 +7,7 @@ from app.utils.identity import Identity, ProviderError
 AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 USER_URL = "https://openidconnect.googleapis.com/v1/userinfo"
-<<<<<<< HEAD
 SCOPE = "openid profile"
-=======
-SCOPE = "openid email profile"
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 GoogleError = ProviderError
 
@@ -71,20 +67,11 @@ async def fetch_identity(code: str, client_id: str, client_secret: str, redirect
     subject = user.get("sub")
     if not isinstance(subject, str) or not subject:
         raise GoogleError("Google returned an unexpected response")
-<<<<<<< HEAD
     return Identity(
         provider="google",
         subject=subject,
         email=None,
         email_verified=False,
-=======
-    email = user.get("email")
-    return Identity(
-        provider="google",
-        subject=subject,
-        email=email if isinstance(email, str) and email else None,
-        email_verified=user.get("email_verified") is True,
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         nonce=None,
         name=user.get("name"),
     )

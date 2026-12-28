@@ -305,7 +305,6 @@ export const ImagePlus = make('ImagePlus', (
   </>
 ))
 
-<<<<<<< HEAD
 
 export const Trophy = make('Trophy', (
   <>
@@ -321,5 +320,3 @@ export const Lock = make('Lock', (
 ))
 
 export const Sparkle = make('Sparkle', <path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" />)
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

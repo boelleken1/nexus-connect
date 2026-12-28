@@ -1,10 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
-<<<<<<< HEAD
 import { RepeatPanel } from '../components/Repeat'
 import { Check, Loader2, Monitor, Play, Plus, Trash2, X } from '../lib/icons'
-=======
-import { Loader2, Monitor, Play, Plus, Trash2, X } from '../lib/icons'
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 import { api, errText } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
@@ -21,7 +17,6 @@ function preview(template: string, message: string) {
   return template.replace('{message}', message || '...')
 }
 
-<<<<<<< HEAD
 function splitParts(command: string): string[] {
   const words = command.split(' ')
   if (words.length >= 4 && words[2].startsWith('@')) {
@@ -43,8 +38,6 @@ function Parts({ template, message }: { template: string; message: string }) {
   )
 }
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 export default function BroadcastPage() {
   const { can } = useAuth()
   const { presets, broadcasts, agent, refresh } = useLive()
@@ -53,11 +46,7 @@ export default function BroadcastPage() {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-<<<<<<< HEAD
   const broadcaster = can('user')
-=======
-  const broadcaster = can('broadcaster')
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
   const active = broadcasts.find((b) => ACTIVE_STATUSES.includes(b.status))
   const recent = broadcasts.filter((b) => b.id !== active?.id).slice(0, 5)
   const ready = agent.connected && !active
@@ -98,10 +87,7 @@ export default function BroadcastPage() {
       await refresh()
     })
 
-<<<<<<< HEAD
   const confirmSent = (b: Broadcast) => act(`confirm-${b.id}`, () => api.post(`/api/broadcasts/${b.id}/confirm`))
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
   const cancel = (b: Broadcast) => act(`cancel-${b.id}`, () => api.post(`/api/broadcasts/${b.id}/cancel`))
   const again = (b: Broadcast) => act(`again-${b.id}`, () => api.post(`/api/broadcasts/${b.id}/run`))
 
@@ -118,12 +104,7 @@ export default function BroadcastPage() {
         </span>
       </div>
 
-<<<<<<< HEAD
             {broadcaster && !agent.connected && (
-=======
-      {!broadcaster && <Notice tone="info">Your role can read broadcasts but not run them. Ask the owner for broadcaster access.</Notice>}
-      {broadcaster && !agent.connected && (
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         <Notice tone="warn">
           Start the Nexus Connect desktop agent on the PC where you play and sign in with this account. Run unlocks as soon as it connects.
         </Notice>
@@ -140,7 +121,6 @@ export default function BroadcastPage() {
             <p className="min-w-0 break-words text-fg">{active.message}</p>
             <p className="muted break-words">{active.statusDetail}</p>
             <ol className="muted list-decimal space-y-1 pl-5 text-xs">
-<<<<<<< HEAD
               <li>The command is copied and Roblox is brought to the front. If Roblox is not detected, it is only copied.</li>
               <li>Open the chat in Roblox. With auto-paste on, the agent pastes the command in the parts shown on the card; otherwise press Ctrl+V. Press Enter yourself.</li>
               <li>Press &quot;I ran it&quot; below so it is marked as sent. Nothing is marked sent before you confirm.</li>
@@ -150,12 +130,6 @@ export default function BroadcastPage() {
                 {busy === `confirm-${active.id}` ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} I ran it
               </button>
             )}
-=======
-              <li>The agent counts down, then brings Roblox to the front and copies the command.</li>
-              <li>Open the chat in Roblox, press Ctrl+V, then Enter.</li>
-              <li>Confirm in the agent so it is marked as sent. Nothing is marked sent before you confirm.</li>
-            </ol>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             {broadcaster && (
               <button className="btn" disabled={busy !== null} onClick={() => void cancel(active)}>
                 {busy === `cancel-${active.id}` ? <Loader2 size={15} className="animate-spin" /> : <X size={15} />} Cancel
@@ -175,11 +149,7 @@ export default function BroadcastPage() {
                 <div className="min-w-0">
                   <p className="break-words font-medium text-fg">{p.title}</p>
                   <p className="mt-1 break-words text-sm text-muted">{p.message}</p>
-<<<<<<< HEAD
                   <p className="mt-2"><Parts template={template} message={p.message} /></p>
-=======
-                  <p className="mt-2 break-all font-mono text-[11px] text-muted">{preview(template, p.message)}</p>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
                 </div>
                 {broadcaster && (
                   <div className="flex items-center justify-between gap-2">
@@ -204,11 +174,7 @@ export default function BroadcastPage() {
               <label htmlFor="msg" className="mb-1.5 block text-sm text-muted">Message</label>
               <textarea id="msg" className="input min-h-[88px] resize-y" maxLength={MAX} value={message} onChange={(e) => setMessage(e.target.value.replace(/[\r\n]+/g, ' '))} required />
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-<<<<<<< HEAD
                 <span className="min-w-0"><Parts template={template} message={message.trim()} /></span>
-=======
-                <span className="min-w-0 break-all font-mono">{preview(template, message.trim())}</span>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
                 <span>{message.length}/{MAX}</span>
               </div>
             </div>
@@ -230,11 +196,8 @@ export default function BroadcastPage() {
         </Panel>
       )}
 
-<<<<<<< HEAD
       {broadcaster && <RepeatPanel message={message} ready={ready} />}
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
       <Panel title="Recent">
         {recent.length === 0 ? (
           <Empty title="No broadcasts yet" />

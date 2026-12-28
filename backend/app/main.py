@@ -9,26 +9,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-<<<<<<< HEAD
 from app.api import achievements as achievements_api, admin, agent, auth, broadcasts, health, history, presets, repeats as repeats_api, shell as shell_api, updates as updates_api
-=======
-from app.api import admin, agent, auth, broadcasts, health, history, presets, updates as updates_api
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from app.api import setup as setup_api
 from app.api import settings as settings_api
 from app.config import Settings, get_settings
 from app.database import close_db, ensure_indexes, get_db, init_db
 from app.middleware.security import RateLimitMiddleware, security_headers
 from app.services import app_config
-<<<<<<< HEAD
 from app.services.roles import migrate_roles
 from app.services.agent_service import AgentService
 from app.services.broadcast_service import BroadcastService
 from app.services.repeats import RepeatService, run_repeats
-=======
-from app.services.agent_service import AgentService
-from app.services.broadcast_service import BroadcastService
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from app.static import find_web_dir, mount_frontend
 from app.utils.logging import setup_logging
 from app.utils.security import hash_password
@@ -81,11 +72,7 @@ async def lifespan(app: FastAPI):
     await ensure_indexes(db)
     await app_config.ensure_secret(db, settings)
     await bootstrap_user(db, settings)
-<<<<<<< HEAD
     await migrate_roles(db)
-=======
-    await db.users.update_many({"role": "developer"}, {"$set": {"role": "owner"}})
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     hub = ConnectionManager()
     agent_hub = AgentHub()
     agent_service = AgentService(db, hub, agent_hub, settings)
@@ -96,29 +83,20 @@ async def lifespan(app: FastAPI):
     app.state.agents = agent_service
     app.state.broadcasts = broadcast_service
     await broadcast_service.recover_interrupted()
-<<<<<<< HEAD
     repeat_service = RepeatService(db, broadcast_service, agent_service)
     app.state.repeats = repeat_service
     janitor = asyncio.create_task(run_janitor(agent_service))
     repeater = asyncio.create_task(run_repeats(repeat_service))
-=======
-    janitor = asyncio.create_task(run_janitor(agent_service))
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     logger.info("%s %s started (env=%s)", settings.app_name, settings.app_version, settings.environment)
     try:
         yield
     finally:
         janitor.cancel()
-<<<<<<< HEAD
         repeater.cancel()
         with suppress(asyncio.CancelledError):
             await janitor
         with suppress(asyncio.CancelledError):
             await repeater
-=======
-        with suppress(asyncio.CancelledError):
-            await janitor
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         await close_db()
 
 
@@ -191,11 +169,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-<<<<<<< HEAD
 for module in (health, auth, setup_api, admin, broadcasts, presets, history, settings_api, agent, updates_api, shell_api):
-=======
-for module in (health, auth, setup_api, admin, broadcasts, presets, history, settings_api, agent, updates_api):
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     app.include_router(module.router)
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request, exc: RequestValidationError):
@@ -203,11 +177,8 @@ async def validation_handler(request, exc: RequestValidationError):
 
 
 app.include_router(agent.web_router)
-<<<<<<< HEAD
 app.include_router(achievements_api.router)
 app.include_router(repeats_api.router)
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 app.include_router(ws_router)
 
 web_dir = find_web_dir()

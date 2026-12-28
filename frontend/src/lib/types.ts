@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 export type Role = 'user' | 'owner'
-=======
-export type Role = 'viewer' | 'broadcaster' | 'admin' | 'owner'
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 export type BroadcastStatus = 'pending' | 'countdown' | 'prepared' | 'sent' | 'failed' | 'cancelled'
 export type SsoProvider = 'google' | 'discord'
 
@@ -63,11 +59,7 @@ export interface AgentStatus {
 
 export interface UserSettings {
   notifications: { toasts: boolean; failuresOnly: boolean }
-<<<<<<< HEAD
   appearance: { compact: boolean; reducedMotion: boolean; skin: string }
-=======
-  appearance: { compact: boolean; reducedMotion: boolean }
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 }
 
 export interface SettingsPatch {
@@ -89,16 +81,8 @@ export interface UpdateInfo {
 
 export interface Invite {
   id: string
-<<<<<<< HEAD
   discord: string
   role: Role
   invitedByName: string | null
   createdAt: string | null
-=======
-  email: string
-  role: Role
-  invitedByName: string | null
-  createdAt: string | null
-  emailed: boolean
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 }

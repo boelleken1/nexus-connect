@@ -1,7 +1,4 @@
-<<<<<<< HEAD
 import unicodedata
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 import re
 from typing import Literal
 
@@ -17,7 +14,6 @@ def clean_text(value: str) -> str:
     return CONTROL_CHARS.sub("", value).strip()
 
 
-<<<<<<< HEAD
 NAME_ALLOWED_PUNCT = set(" .'_-")
 
 
@@ -35,8 +31,6 @@ def safe_display_name(value: str) -> str:
     return " ".join(kept.split())[:40].strip()
 
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 def check_password(value: str) -> str:
     if len(value) < 12:
         raise ValueError("Password must be at least 12 characters")
@@ -86,7 +80,6 @@ class PasswordChange(StrictModel):
     _check = field_validator("newPassword")(check_password)
 
 
-<<<<<<< HEAD
 ManagedRole = Literal["user"]
 
 
@@ -101,22 +94,6 @@ class InviteCreate(StrictModel):
         if not re.fullmatch(r"[a-z0-9_.]{2,32}", cleaned):
             raise ValueError("Enter a Discord username with 2 to 32 letters, numbers, dots or underscores")
         return cleaned
-=======
-ManagedRole = Literal["viewer", "broadcaster", "admin"]
-
-
-class InviteCreate(StrictModel):
-    email: str = Field(max_length=254)
-    role: ManagedRole = "viewer"
-
-    @field_validator("email")
-    @classmethod
-    def _email(cls, v: str) -> str:
-        checked = check_email(v)
-        if not checked:
-            raise ValueError("Enter a valid email address")
-        return checked
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 
 class UserUpdate(StrictModel):
@@ -138,13 +115,10 @@ class ProfileUpdate(StrictModel):
         if v is None:
             return None
         v = clean_text(v)
-<<<<<<< HEAD
         if v:
             problem = name_problem(v)
             if problem:
                 raise ValueError(problem)
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         return v or None
 
     @field_validator("avatar")
@@ -199,10 +173,7 @@ class NotificationPatch(StrictModel):
 class AppearancePatch(StrictModel):
     compact: bool | None = None
     reducedMotion: bool | None = None
-<<<<<<< HEAD
     skin: str | None = Field(default=None, pattern=r"^[a-z]{3,20}$")
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 
 class SettingsPatch(StrictModel):

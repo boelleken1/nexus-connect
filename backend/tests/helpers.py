@@ -21,11 +21,7 @@ def admin(client):
     return bearer(login_token(client, "devuser", OWNER_PASSWORD))
 
 
-<<<<<<< HEAD
 def make_user(client, headers=None, username="alice", role="user", email="alice@example.com", password=USER_PASSWORD, confirm=None):
-=======
-def make_user(client, headers=None, username="alice", role="viewer", email="alice@example.com", password=USER_PASSWORD, confirm=None):
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     limiter.clear()
 
     async def create():

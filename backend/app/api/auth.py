@@ -20,10 +20,7 @@ from app.schemas.schemas import (
     OAuthStart,
     PasswordChange,
     ProfileUpdate,
-<<<<<<< HEAD
     safe_display_name,
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     TransferOwnership,
     UserUpdate,
 )
@@ -202,72 +199,35 @@ def unique_username(base: str, taken: set[str]) -> str:
 async def sign_in_identity(db, identity: ident.Identity, ip: str | None, request: Request) -> dict:
     link = {"provider": identity.provider, "sub": identity.subject}
     user = await db.users.find_one({"identities": {"$elemMatch": link}})
-<<<<<<< HEAD
     if not user:
         sso = await app_config.get_sso(db, get_settings())
         invite = None
         if identity.provider == "discord" and identity.handle:
             invite = await db.invites.find_one({"handleLower": identity.handle})
-=======
-    if not user and identity.email and identity.email_verified:
-        user = await db.users.find_one({"emailLower": identity.email.lower()})
-        if user and user.get("emailVerified") is False:
-            user = None
-        if user and any(i["provider"] == identity.provider for i in user.get("identities", [])):
-            await audit(db, None, "auth.sso_failed", meta={"provider": identity.provider, "reason": "identity_mismatch"}, ip=ip)
-            raise HTTPException(status_code=403, detail="This email is already linked to a different account at that provider")
-        if user:
-            await db.users.update_one({"_id": user["_id"]}, {"$push": {"identities": link}})
-    if not user:
-        sso = await app_config.get_sso(db, get_settings())
-        invite = None
-        if identity.email and identity.email_verified:
-            invite = await db.invites.find_one({"emailLower": identity.email.lower()})
-        verified = bool(identity.email and identity.email_verified)
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         if not (sso["allowSignup"] or invite):
             await audit(db, None, "auth.sso_unlinked", meta={"provider": identity.provider}, ip=ip)
             raise HTTPException(
                 status_code=403,
-<<<<<<< HEAD
                 detail="New accounts are closed. Ask the owner to invite your Discord username, or to allow sign-up in Settings.",
             )
         taken = {u["usernameLower"] async for u in db.users.find({}, {"usernameLower": 1})}
         username = unique_username(identity.name or identity.handle or "", taken)
-=======
-                detail="New accounts are closed. Ask the owner to invite the email address of your account, or to allow sign-up in Settings.",
-            )
-        taken = {u["usernameLower"] async for u in db.users.find({}, {"usernameLower": 1})}
-        base = identity.email.split("@")[0] if verified else (identity.name or "")
-        username = unique_username(base, taken)
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         doc = {
             "username": username,
             "usernameLower": username.lower(),
             "passwordHash": await hash_password(secrets.token_urlsafe(32)),
             "hasPassword": False,
             "identities": [link],
-<<<<<<< HEAD
             "role": "user",
-=======
-            "role": invite["role"] if invite else "viewer",
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             "disabled": False,
             "createdAt": datetime.now(timezone.utc),
             "lastLoginAt": None,
         }
-<<<<<<< HEAD
         if identity.provider == "discord" and identity.handle:
             doc["discordLower"] = identity.handle
         cleaned_name = safe_display_name(identity.name) if identity.name else ""
         if cleaned_name:
             doc["displayName"] = cleaned_name
-=======
-        if verified:
-            doc.update(email=identity.email, emailLower=identity.email.lower(), emailVerified=True)
-        if identity.name:
-            doc["displayName"] = identity.name[:40]
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         res = await db.users.insert_one(doc)
         doc["_id"] = res.inserted_id
         user = doc
@@ -287,16 +247,10 @@ async def link_identity(db, user: dict, identity: ident.Identity, ip: str | None
         raise HTTPException(status_code=409, detail="That account is already linked to another Nexus Connect user")
     if any(i["provider"] == identity.provider for i in user.get("identities", [])):
         raise HTTPException(status_code=409, detail=f"A {identity.provider.title()} account is already linked. Unlink it first")
-<<<<<<< HEAD
     changes: dict = {"$push": {"identities": {"provider": identity.provider, "sub": identity.subject}}}
     if identity.provider == "discord" and identity.handle:
         changes["$set"] = {"discordLower": identity.handle}
     await db.users.update_one({"_id": user["_id"]}, changes)
-=======
-    await db.users.update_one(
-        {"_id": user["_id"]}, {"$push": {"identities": {"provider": identity.provider, "sub": identity.subject}}}
-    )
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     await audit(db, str(user["_id"]), "auth.sso_linked", meta={"provider": identity.provider}, ip=ip)
     return user_out(await db.users.find_one({"_id": user["_id"]}))
 
@@ -356,43 +310,26 @@ async def confirm_actor_password(actor: dict, password: str | None) -> None:
 def invite_out(doc: dict) -> dict:
     return {
         "id": str(doc["_id"]),
-<<<<<<< HEAD
         "discord": doc["handle"],
         "role": doc["role"],
         "invitedByName": doc.get("invitedByName"),
         "createdAt": doc.get("createdAt"),
-=======
-        "email": doc["email"],
-        "role": doc["role"],
-        "invitedByName": doc.get("invitedByName"),
-        "createdAt": doc.get("createdAt"),
-        "emailed": doc.get("emailed", False),
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     }
 
 
 @router.get("/users")
-<<<<<<< HEAD
 async def list_users(_: dict = Depends(require_role("owner"))):
-=======
-async def list_users(_: dict = Depends(require_role("admin"))):
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     users = await get_db().users.find({}).sort("usernameLower", 1).to_list(1000)
     return [user_out(u) for u in users]
 
 
 @router.get("/invites")
-<<<<<<< HEAD
 async def list_invites(_: dict = Depends(require_role("owner"))):
-=======
-async def list_invites(_: dict = Depends(require_role("admin"))):
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     docs = await get_db().invites.find({}).sort("createdAt", -1).to_list(500)
     return [invite_out(d) for d in docs]
 
 
 @router.post("/invites", status_code=201)
-<<<<<<< HEAD
 async def create_invite(body: InviteCreate, request: Request, actor: dict = Depends(require_role("owner"))):
     db = get_db()
     if ROLE_RANK[body.role] >= ROLE_RANK[actor["role"]] and actor["role"] != "owner":
@@ -410,36 +347,12 @@ async def create_invite(body: InviteCreate, request: Request, actor: dict = Depe
     }
     await db.invites.update_one({"handleLower": key}, {"$set": doc}, upsert=True)
     saved = await db.invites.find_one({"handleLower": key})
-=======
-async def create_invite(body: InviteCreate, request: Request, actor: dict = Depends(require_role("admin"))):
-    db = get_db()
-    if ROLE_RANK[body.role] >= ROLE_RANK[actor["role"]] and actor["role"] != "owner":
-        raise HTTPException(status_code=403, detail="You cannot invite someone to a role at or above your own")
-    key = body.email.lower()
-    if await db.users.find_one({"emailLower": key, "emailVerified": {"$ne": False}}, {"_id": 1}):
-        raise HTTPException(status_code=409, detail="That email already has an account. Change their role in the list instead")
-    doc = {
-        "email": body.email,
-        "emailLower": key,
-        "role": body.role,
-        "invitedBy": str(actor["_id"]),
-        "invitedByName": actor["username"],
-        "createdAt": datetime.now(timezone.utc),
-        "emailed": False,
-    }
-    await db.invites.update_one({"emailLower": key}, {"$set": doc}, upsert=True)
-    saved = await db.invites.find_one({"emailLower": key})
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     await audit(db, str(actor["_id"]), "user.invite", meta={"role": body.role}, ip=client_ip(request))
     return invite_out(saved)
 
 
 @router.delete("/invites/{invite_id}", status_code=204)
-<<<<<<< HEAD
 async def delete_invite(invite_id: str, request: Request, actor: dict = Depends(require_role("owner"))):
-=======
-async def delete_invite(invite_id: str, request: Request, actor: dict = Depends(require_role("admin"))):
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     db = get_db()
     res = await db.invites.delete_one({"_id": to_oid(invite_id)})
     if not res.deleted_count:
@@ -465,11 +378,7 @@ async def update_user(
     user_id: str,
     body: UserUpdate,
     request: Request,
-<<<<<<< HEAD
     actor: dict = Depends(require_role("owner")),
-=======
-    actor: dict = Depends(require_role("admin")),
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     hub=Depends(get_hub),
 ):
     db = get_db()
@@ -491,11 +400,7 @@ async def update_user(
 async def delete_user(
     user_id: str,
     request: Request,
-<<<<<<< HEAD
     actor: dict = Depends(require_role("owner")),
-=======
-    actor: dict = Depends(require_role("admin")),
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     hub=Depends(get_hub),
 ):
     db = get_db()
@@ -539,11 +444,7 @@ async def transfer_ownership(
     if str(target["_id"]) == str(actor["_id"]):
         raise HTTPException(status_code=400, detail="Choose someone else")
     await db.users.update_one({"_id": target["_id"]}, {"$set": {"role": "owner"}})
-<<<<<<< HEAD
     await db.users.update_one({"_id": actor["_id"]}, {"$set": {"role": "user"}})
-=======
-    await db.users.update_one({"_id": actor["_id"]}, {"$set": {"role": "admin"}})
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     for uid in (str(target["_id"]), str(actor["_id"])):
         await hub.drop_user(uid)
         await request.app.state.agent_hub.drop_user(uid)

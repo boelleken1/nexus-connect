@@ -4,10 +4,7 @@ import { api, friendly } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import type { User } from '../lib/types'
 import { Avatar, ErrorBox, Field, Modal } from '../lib/ui'
-<<<<<<< HEAD
 import { displayNameProblem, stripUnsafeName } from '../lib/validate'
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 const SIZE = 160
 
@@ -88,14 +85,11 @@ export default function ProfileModal({ open, onClose }: { open: boolean; onClose
 
   const save = (e: FormEvent) => {
     e.preventDefault()
-<<<<<<< HEAD
     const problem = displayNameProblem(name)
     if (problem) {
       setError(problem)
       return
     }
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     void patch({ displayName: name.trim() || null }, 'save', 'Name saved.')
   }
 
@@ -126,11 +120,7 @@ export default function ProfileModal({ open, onClose }: { open: boolean; onClose
 
         <form onSubmit={save} className="space-y-3">
           <Field id="pn" label="Display name" hint="Shown instead of your username. Leave empty to use your username.">
-<<<<<<< HEAD
             <input id="pn" className="input" value={name} maxLength={40} placeholder="e.g. Alex" onChange={(e) => { setName(stripUnsafeName(e.target.value)); setError(null) }} />
-=======
-            <input id="pn" className="input" value={name} maxLength={40} placeholder="e.g. Alex" onChange={(e) => setName(e.target.value)} />
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
           </Field>
           <button className="btn-primary" disabled={busy !== null}>
             {busy === 'save' && <Loader2 size={15} className="animate-spin" />} Save name
@@ -139,10 +129,6 @@ export default function ProfileModal({ open, onClose }: { open: boolean; onClose
 
         <dl className="grid gap-2 border-t border-edge/15 pt-3 text-sm">
           <div className="min-w-0"><dt className="muted">Username</dt><dd className="break-words">{user?.username}</dd></div>
-<<<<<<< HEAD
-=======
-          <div className="min-w-0"><dt className="muted">Email</dt><dd className="break-all">{user?.email ?? 'None'}</dd></div>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
           <div className="min-w-0"><dt className="muted">Role</dt><dd>{user?.role}</dd></div>
         </dl>
 

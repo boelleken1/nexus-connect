@@ -45,11 +45,8 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.auditLogs.create_index([("at", DESCENDING)])
     await db.auditLogs.create_index("actor")
     await db.settings.create_index("userId", unique=True)
-<<<<<<< HEAD
     await db.achievements.create_index([("userId", ASCENDING), ("achievementId", ASCENDING)], unique=True)
     await db.eggProgress.create_index([("userId", ASCENDING), ("key", ASCENDING)], unique=True)
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     await db.agents.create_index("userId")
     await db.agentJobs.create_index([("userId", ASCENDING), ("status", ASCENDING)])
     await db.agentJobs.create_index("broadcastId")

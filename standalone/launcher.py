@@ -2,10 +2,7 @@ import atexit
 import json
 import logging
 import os
-<<<<<<< HEAD
 import queue
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 import shutil
 import socket
 import subprocess
@@ -17,7 +14,6 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-<<<<<<< HEAD
 HERE = Path(__file__).resolve().parent
 for extra in (HERE, HERE.parent / "desktop-agent", HERE.parent / "backend"):
     if extra.is_dir() and str(extra) not in sys.path:
@@ -25,9 +21,6 @@ for extra in (HERE, HERE.parent / "desktop-agent", HERE.parent / "backend"):
 
 DEFAULT_PORT = 8080
 DEFAULT_UPDATE_REPO = "https://github.com/boelleken1/nexus-connect"
-=======
-DEFAULT_PORT = 8080
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 MONGO_PORT = 27018
 MONGO_DB = "nexus_connect"
 MONGO_READY_SECONDS = 60
@@ -353,75 +346,6 @@ def save_shell(directory: Path, data: dict) -> None:
     (directory / "shell.json").write_text(json.dumps(data), encoding="utf-8")
 
 
-<<<<<<< HEAD
-=======
-def base_window(title: str, height: int):
-    import tkinter as tk
-
-    root = tk.Tk()
-    root.title(title)
-    root.configure(bg=VOID)
-    root.geometry(f"420x{height}")
-    root.resizable(False, False)
-    images = []
-    try:
-        icon = tk.PhotoImage(file=str(resource("assets", "logo-64.png")))
-        root.iconphoto(True, icon)
-        images.append(icon)
-        banner = tk.PhotoImage(file=str(resource("assets", "banner-440.png")))
-        crop = tk.PhotoImage(width=420, height=140)
-        crop.tk.call(crop, "copy", banner, "-from", 10, 50, 430, 190, "-to", 0, 0)
-        images.extend([banner, crop])
-        tk.Label(root, image=crop, bg=VOID, bd=0).pack()
-    except tk.TclError:
-        pass
-    root.images = images
-    body = tk.Frame(root, bg=CRYPT, highlightthickness=1, highlightbackground=LINE)
-    body.pack(fill="both", expand=True, padx=12, pady=(0, 12))
-    return root, body
-
-
-def make_button(parent, text, command, primary=False):
-    import tkinter as tk
-
-    return tk.Button(parent, text=text, command=command, bg=EMBER if primary else VOID, fg=TEXT, relief="flat", bd=0, padx=14, pady=7, cursor="hand2", font=(FONT, 10, "bold"))
-
-
-def label(parent, text, fg=TEXT, size=10, bold=False, wrap=380, font=None):
-    import tkinter as tk
-
-    return tk.Label(parent, text=text, bg=CRYPT, fg=fg, font=font or (FONT, size, "bold" if bold else "normal"), wraplength=wrap, justify="left")
-
-
-def run_host_window(stack: Stack, directory: Path) -> None:
-    import tkinter as tk
-
-    root, body = base_window("Nexus Connect", 360)
-    label(body, "Nexus Connect is running", fg=ECTO, size=12, bold=True).pack(anchor="w", padx=14, pady=(12, 0))
-    label(body, stack.url, font=("Consolas", 10)).pack(anchor="w", padx=14)
-    label(body, "This computer is the server. Keep this window open, or minimize it. For other people to join, you need to make this address reachable (a tunnel or a port forward) and give them the public address.", fg=MUTED, size=9).pack(anchor="w", padx=14, pady=(4, 8))
-    row = tk.Frame(body, bg=CRYPT)
-    row.pack(anchor="w", padx=14)
-
-    def open_app() -> None:
-        if not open_app_window(stack.url, directory):
-            webbrowser.open(stack.url)
-
-    make_button(row, "Open app", open_app, True).pack(side="left")
-    make_button(row, "Open in browser", lambda: webbrowser.open(stack.url)).pack(side="left", padx=8)
-    make_button(row, "Quit", root.destroy).pack(side="left")
-    open_app()
-    root.mainloop()
-
-
-def run_join(url: str, directory: Path) -> int:
-    if open_app_window(url, directory):
-        return 0
-    show_error("Nexus Connect needs Microsoft Edge or Google Chrome to open its app window, and none was found on this computer.")
-    return 1
-
-
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 def show_error(message: str) -> None:
     try:
         import tkinter as tk
@@ -435,7 +359,6 @@ def show_error(message: str) -> None:
         print(message, file=sys.stderr)
 
 
-<<<<<<< HEAD
 def update_repo_url() -> str:
     configured = (os.environ.get("NEXUS_UPDATE_REPO") or "").strip()
     if configured:
@@ -707,8 +630,6 @@ def config_dir_for_agent() -> Path:
     return config_dir()
 
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 def main() -> int:
     directory = data_dir()
     setup_logging(directory)
@@ -717,23 +638,14 @@ def main() -> int:
     if "--reset" in sys.argv:
         shell = {}
         save_shell(directory, {})
-<<<<<<< HEAD
     join_url = ""
     if shell.get("url"):
         try:
             join_url = clean_join_url(shell["url"])
-=======
-    if shell.get("url"):
-        shell["mode"] = "join"
-    if shell.get("mode") == "join":
-        try:
-            return run_join(clean_join_url(shell.get("url", "")), directory)
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         except ValueError:
             show_error("The saved server address is not valid. Start Nexus Connect with --reset to use this computer as the server instead.")
             return 1
     preferred = int(os.environ.get("NEXUS_PORT", DEFAULT_PORT))
-<<<<<<< HEAD
     if headless:
         if nexus_running(preferred):
             return 0
@@ -760,37 +672,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     velopack_startup()
-=======
-    if nexus_running(preferred):
-        url = f"http://127.0.0.1:{preferred}"
-        if not open_app_window(url, directory):
-            webbrowser.open(url)
-        return 0
-    stack = Stack()
-    atexit.register(stack.stop)
-    try:
-        stack.start()
-    except Exception as exc:
-        log.exception("startup failed")
-        stack.stop()
-        show_error(f"Nexus Connect could not start.\n\n{exc}\n\nLogs are in {directory}")
-        return 1
-    log.info("Nexus Connect running at %s", stack.url)
-    try:
-        if headless:
-            print(f"READY {stack.url}", flush=True)
-            while True:
-                time.sleep(1)
-        else:
-            run_host_window(stack, directory)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        stack.stop()
-    return 0
-
-
-if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     raise SystemExit(main())

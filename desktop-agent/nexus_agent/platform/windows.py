@@ -301,7 +301,6 @@ class WindowsPlatform:
                 return window
         return found[0]
 
-<<<<<<< HEAD
     def roblox_running(self) -> bool:
         wanted = process_names(self._config.game_process_names)
         try:
@@ -315,8 +314,6 @@ class WindowsPlatform:
         except Exception:
             return False
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     def describe_windows(self) -> list[str]:
         lines = []
         for window, window_class, ok in self._scan():
@@ -477,11 +474,8 @@ class WindowsPlatform:
             return False
         return self._chord([s for s in scans if s is not None])
 
-<<<<<<< HEAD
     def press_enter(self) -> bool:
         return self._chord([0x1C])
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     def paste(self) -> bool:
         return self._chord([SCAN_CODES["ctrl"], SCAN_V])

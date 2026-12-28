@@ -1,9 +1,5 @@
 import { ReactNode } from 'react'
-<<<<<<< HEAD
 import { useEffect, useRef, useState } from 'react'
-=======
-import { useState } from 'react'
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 import { AlertTriangle, Eye, EyeOff, Loader2, X } from './icons'
 import type { Broadcast, BroadcastStatus } from './types'
 
@@ -32,14 +28,10 @@ const pill = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounde
 export const ACTIVE_STATUSES: BroadcastStatus[] = ['pending', 'countdown', 'prepared']
 
 export function StatusBadge({ status }: { status: BroadcastStatus }) {
-<<<<<<< HEAD
   return <span className={`${pill} ${STATUS_TONE[status]}`}>
       {ACTIVE_STATUSES.includes(status) && <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-current" />}
       {STATUS_LABEL[status]}
     </span>
-=======
-  return <span className={`${pill} ${STATUS_TONE[status]}`}>{STATUS_LABEL[status]}</span>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 }
 
 export function deliveryNote(b: Pick<Broadcast, 'status' | 'deliveryMode'>): string | null {
@@ -52,25 +44,16 @@ export function Panel({
   action,
   children,
   className = '',
-<<<<<<< HEAD
   id,
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 }: {
   title?: string
   action?: ReactNode
   children: ReactNode
   className?: string
-<<<<<<< HEAD
   id?: string
 }) {
   return (
     <section id={id} className={`glass rise scroll-mt-6 p-4 md:p-5 ${className}`}>
-=======
-}) {
-  return (
-    <section className={`glass p-4 md:p-5 ${className}`}>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && <h2 className="text-base font-semibold text-fg">{title}</h2>}
@@ -82,7 +65,6 @@ export function Panel({
   )
 }
 
-<<<<<<< HEAD
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`skeleton ${className}`} aria-hidden="true" />
 }
@@ -129,8 +111,6 @@ export function useCountUp(target: number, ms = 900) {
   return value
 }
 
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 py-8 text-sm text-muted" role="status">
@@ -141,7 +121,6 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
 
 export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
-<<<<<<< HEAD
     <div className="flex flex-col items-center space-y-1 py-8 text-center">
       <svg className="float mb-3" width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true">
         <circle cx="42" cy="42" r="30" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
@@ -149,9 +128,6 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
         <circle cx="42" cy="42" r="6" className="fill-brand" />
         <circle cx="66" cy="24" r="3.5" fill="#ffc46b" />
       </svg>
-=======
-    <div className="space-y-1 py-6">
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
       <p className="text-sm font-medium text-fg">{title}</p>
       {hint && <p className="muted max-w-md">{hint}</p>}
       {action && <div className="pt-2">{action}</div>}
@@ -173,18 +149,11 @@ export function Notice({ tone, children }: { tone: 'warn' | 'info'; children: Re
 }
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-<<<<<<< HEAD
   const pressedBackdrop = useRef(false)
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm sm:items-center" style={{ animation: 'fade 0.2s ease both' }} onMouseDown={(e) => { pressedBackdrop.current = e.target === e.currentTarget }} onClick={(e) => { if (e.target === e.currentTarget && pressedBackdrop.current) onClose() }}>
       <div className="glass max-h-[90vh] w-full max-w-md overflow-y-auto p-5" style={{ background: 'var(--toast)', animation: 'rise 0.3s cubic-bezier(.2,.7,.2,1) both' }} role="dialog" aria-modal="true" aria-label={title}>
-=======
-  if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm sm:items-center" style={{ animation: 'fade 0.2s ease both' }} onClick={onClose}>
-      <div className="glass max-h-[90vh] w-full max-w-md overflow-y-auto p-5" style={{ background: 'var(--toast)', animation: 'rise 0.3s cubic-bezier(.2,.7,.2,1) both' }} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold text-fg">{title}</h2>
           <button className="text-muted hover:text-fg" onClick={onClose} aria-label="Close">

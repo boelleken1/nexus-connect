@@ -8,11 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import get_settings
 from app.database import get_db
-<<<<<<< HEAD
 from app.models.constants import ROLE_RANK, normalize_role
-=======
-from app.models.constants import ROLE_RANK
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from app.services import app_config
 from app.utils.security import decode_token
 
@@ -41,10 +37,7 @@ async def authenticate_token(token: str) -> dict:
             valid_after = valid_after.replace(tzinfo=timezone.utc)
         if claims.get("iatMs", 0) < int(valid_after.timestamp() * 1000):
             raise _unauthorized()
-<<<<<<< HEAD
     user["role"] = normalize_role(user.get("role"))
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     user["_jti"] = claims["jti"]
     user["_exp"] = claims["exp"]
     user["_scope"] = claims.get("scope", "user")
@@ -85,11 +78,7 @@ async def agent_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer
     user = await authenticate_token(creds.credentials)
     if user["_scope"] != "agent" or not user.get("_aid"):
         raise HTTPException(status_code=403, detail="A desktop agent token is required")
-<<<<<<< HEAD
     if ROLE_RANK[user["role"]] < ROLE_RANK["user"]:
-=======
-    if ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         raise HTTPException(status_code=403, detail="Your role cannot send broadcasts")
     return user
 

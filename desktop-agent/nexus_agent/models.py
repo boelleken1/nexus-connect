@@ -45,10 +45,7 @@ class Job:
     confirm_deadline: datetime | None
     expires_at: datetime | None
     detail: str | None = None
-<<<<<<< HEAD
     auto: bool = False
-=======
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
     @classmethod
     def from_api(cls, data: dict) -> "Job":
@@ -70,7 +67,6 @@ class Job:
                 confirm_deadline=parse_time(data.get("confirmDeadline")),
                 expires_at=parse_time(data.get("expiresAt")),
                 detail=str(data["detail"])[:300] if data.get("detail") else None,
-<<<<<<< HEAD
                 auto=bool(data.get("auto")),
             )
         except (KeyError, TypeError, ValueError) as exc:
@@ -82,8 +78,3 @@ def split_command(command: str) -> list[str]:
     if len(words) == 4 and words[2].startswith("@") and all(words[:3]) and words[3]:
         return [f"{words[0]} {words[1]} ", f"{words[2]} ", words[3]]
     return [command]
-=======
-            )
-        except (KeyError, TypeError, ValueError) as exc:
-            raise InvalidJob("Malformed job") from exc
->>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
