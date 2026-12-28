@@ -10,6 +10,13 @@ from app.services import shell_bridge
 router = APIRouter(prefix="/api/shell", tags=["shell"])
 
 
+class AgentSettingsBody(StrictModel):
+    focus_game: bool = True
+    auto_paste: bool = False
+    panel_hotkey: str = Field(default="", max_length=40)
+    remember_panel: bool = True
+
+
 class JoinRequest(StrictModel):
     url: str = Field(min_length=3, max_length=300)
 
@@ -61,3 +68,35 @@ async def join_server(body: JoinRequest, request: Request):
     if not ok:
         raise HTTPException(status_code=409, detail="This copy cannot switch servers")
     return {"restarting": True}
+
+
+@router.get("/agent")
+async def agent_settings(request: Request, _: dict = Depends(require_role("user"))):
+    bridge = bridge_or_404()
+    local_only(request)
+    return {"settings": bridge.agent_settings()}
+
+
+@router.put("/agent")
+async def save_agent_settings(body: AgentSettingsBody, request: Request, _: dict = Depends(require_role("user"))):
+    bridge = bridge_or_404()
+    local_only(request)
+    try:
+        saved = bridge.set_agent_settings(body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"settings": saved}
+
+
+@router.post("/agent/panel-reset")
+async def reset_panel(request: Request, _: dict = Depends(require_role("user"))):
+    bridge = bridge_or_404()
+    local_only(request)
+    return {"reset": bridge.reset_panel()}
+
+
+@router.get("/agent/roblox")
+async def roblox_windows(request: Request, _: dict = Depends(require_role("user"))):
+    bridge = bridge_or_404()
+    local_only(request)
+    return {"lines": bridge.roblox_lines()}

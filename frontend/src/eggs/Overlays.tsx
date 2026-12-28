@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useLive } from '../lib/live'
 import { X } from '../lib/icons'
@@ -54,9 +54,10 @@ function Frame({ children, onClose, tone = 'bg-black/80', autoClose, about }: { 
       window.clearTimeout(timer)
     }
   }, [onClose, autoClose])
+  const pressed = useRef(false)
   return (
-    <div className={`egg-overlay fixed inset-0 z-[80] flex items-center justify-center p-4 backdrop-blur-sm ${tone}`} onClick={onClose} role="dialog" aria-modal="true">
-      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+    <div className={`egg-overlay fixed inset-0 z-[80] flex items-center justify-center p-4 backdrop-blur-sm ${tone}`} onMouseDown={(e) => { pressed.current = e.target === e.currentTarget }} onClick={(e) => { if (e.target === e.currentTarget && pressed.current) onClose() }} role="dialog" aria-modal="true">
+      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto">
         {children}
         {about && <About id={about} />}
       </div>

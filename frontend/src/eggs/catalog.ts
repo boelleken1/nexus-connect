@@ -67,9 +67,9 @@ export interface VersionEntry {
 }
 
 export const VERSION_HISTORY: VersionEntry[] = [
-  { id: 'current', title: 'Nexus Connect 0.1.0', detail: 'Discord-first sign-in, two roles, the agent built into the app, a left sidebar and a Home page.' },
+  { id: 'current', title: 'Nexus Connect 0.1.0', detail: 'Discord-first sign-in, two roles, the agent built into the app, a left sidebar and a Home page.', date: 'Dec 2026' },
   { id: 'redesign', title: 'Lavender redesign', detail: 'Frosted pill navigation, light type, amber glow, custom icons.', date: 'Dec 2026' },
   { id: 'purple', title: 'Back to the purple look', detail: 'The Halloween theme was removed and the original purple N logo came back.', date: 'Nov 2026' },
   { id: 'halloween', title: 'Halloween theme', detail: 'A seasonal look with its own logo and banner.', date: 'Oct 2026' },
-  { id: 'first', title: 'First version of Nexus Connect', detail: 'The first commit and the v0.1.0 tag on GitHub.', oldest: true },
+  { id: 'first', title: 'First version of Nexus Connect', detail: 'The first commit and the v0.1.0 tag on GitHub.', date: 'Oct 2026', oldest: true },
 ]

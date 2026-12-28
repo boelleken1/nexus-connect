@@ -4,8 +4,13 @@ import { IN_APP } from '../lib/api'
 
 const LOCK = 'nexus-connect-window'
 let acquired = false
+<<<<<<< HEAD
+export const MIN_WIDTH = 640
+export const MIN_HEIGHT = 440
+=======
 export const MIN_WIDTH = 900
 export const MIN_HEIGHT = 600
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 function Screen({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -90,6 +95,26 @@ export function SingleWindow({ children }: { children: ReactNode }) {
 
 export function MinSize({ children }: { children: ReactNode }) {
   const [small, setSmall] = useState(false)
+<<<<<<< HEAD
+  const [dismissed, setDismissed] = useState(false)
+
+  useEffect(() => {
+    if (!IN_APP) return
+    let timer = 0
+    const check = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const maximized = window.outerWidth >= window.screen.availWidth - 16 && window.outerHeight >= window.screen.availHeight - 16
+        setSmall(!maximized && (window.innerWidth < MIN_WIDTH || window.innerHeight < MIN_HEIGHT))
+      }, 400)
+    }
+    check()
+    window.addEventListener('resize', check)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', check)
+    }
+=======
 
   useEffect(() => {
     if (!IN_APP) return
@@ -107,16 +132,28 @@ export function MinSize({ children }: { children: ReactNode }) {
     check()
     window.addEventListener('resize', check)
     return () => window.removeEventListener('resize', check)
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
   }, [])
 
   return (
     <>
       {children}
+<<<<<<< HEAD
+      {small && !dismissed && (
+        <Screen title="Make the window bigger">
+          <p className="muted">
+            Nexus Connect works best in a window at least {MIN_WIDTH} by {MIN_HEIGHT} pixels. Drag the window edges or maximize it.
+          </p>
+          <button className="btn w-full" onClick={() => setDismissed(true)}>
+            Continue anyway
+          </button>
+=======
       {small && (
         <Screen title="Make the window bigger">
           <p className="muted">
             Nexus Connect needs a window of at least {MIN_WIDTH} by {MIN_HEIGHT} pixels. Drag the window edges or maximize it.
           </p>
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         </Screen>
       )}
     </>

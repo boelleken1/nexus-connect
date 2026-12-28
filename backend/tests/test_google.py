@@ -82,7 +82,12 @@ def test_saved_redirect_overrides_the_browser(client, fake_google):
 
 def test_login_exchanges_with_the_same_redirect(client, fake_google):
     h = admin(client)
+<<<<<<< HEAD
     configure(client, h, allowSignup=True)
+=======
+    make_user(client, h)
+    configure(client, h)
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     state, _ = start(client)
     r = callback(client, state)
     assert r.status_code == 200, r.text
@@ -91,6 +96,18 @@ def test_login_exchanges_with_the_same_redirect(client, fake_google):
     assert callback(client, state).status_code == 401
 
 
+<<<<<<< HEAD
+=======
+def test_unverified_google_email_is_refused(client, fake_google):
+    h = admin(client)
+    make_user(client, h)
+    configure(client, h)
+    fake_google["user"]["verified"] = False
+    state, _ = start(client)
+    assert callback(client, state).status_code == 403
+
+
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 def test_google_failure_is_a_401(client, fake_google):
     configure(client, admin(client))
     fake_google["fail"] = True
@@ -111,6 +128,7 @@ def test_link_and_unlink_google(client, fake_google):
     limiter.clear()
     gone = client.delete("/api/auth/sso/google", headers=headers)
     assert gone.status_code == 200 and gone.json()["providers"] == []
+<<<<<<< HEAD
 
 
 def test_sign_in_with_discord_first_then_connect_google_and_use_either(client, fake_google, monkeypatch):
@@ -137,3 +155,5 @@ def test_sign_in_with_discord_first_then_connect_google_and_use_either(client, f
     again = callback(client, state2)
     assert again.status_code == 200
     assert again.json()["user"]["id"] == first.json()["user"]["id"]
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

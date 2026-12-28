@@ -56,6 +56,7 @@ async def ws_endpoint(ws: WebSocket) -> None:
         hub.remove(client)
 
 
+<<<<<<< HEAD
 async def handle_agent_egg(app, user_id: str, egg: object) -> None:
     from app.database import get_db
     from app.services import achievements as svc
@@ -71,6 +72,8 @@ async def handle_agent_egg(app, user_id: str, egg: object) -> None:
         await app.state.hub.send_to_user(user_id, {"type": "achievement.unlocked", "data": event})
 
 
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 @router.websocket("/ws/agent")
 async def ws_agent(ws: WebSocket) -> None:
     await ws.accept()
@@ -79,7 +82,11 @@ async def ws_agent(ws: WebSocket) -> None:
         if not isinstance(first, dict) or first.get("type") != "auth" or not isinstance(first.get("token"), str):
             raise ValueError("bad auth message")
         user = await authenticate_token(first["token"])
+<<<<<<< HEAD
         if user["_scope"] != "agent" or not user.get("_aid") or ROLE_RANK[user["role"]] < ROLE_RANK["user"]:
+=======
+        if user["_scope"] != "agent" or not user.get("_aid") or ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             raise ValueError("not an agent token")
     except (asyncio.TimeoutError, WebSocketDisconnect, HTTPException, ValueError, RuntimeError):
         await ws.close(code=4401)
@@ -105,8 +112,11 @@ async def ws_agent(ws: WebSocket) -> None:
                 if time.time() - last_touch > 10:
                     await agents.touch(user_id, agent_id)
                     last_touch = time.time()
+<<<<<<< HEAD
             elif isinstance(msg, dict) and msg.get("type") == "egg":
                 await handle_agent_egg(ws.app, user_id, msg.get("id"))
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     except (WebSocketDisconnect, ValueError, RuntimeError):
         pass
     finally:

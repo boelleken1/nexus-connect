@@ -37,7 +37,11 @@ def start(shared_db):
 
 def test_first_run_setup_creates_owner_once(shared_db):
     with start(shared_db) as client:
+<<<<<<< HEAD
         assert client.get("/api/setup/status").json() == {"needed": True, "allowed": True, "canJoin": False}
+=======
+        assert client.get("/api/setup/status").json() == {"needed": True, "allowed": True}
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         assert client.post("/api/setup", json={"username": "owner", "password": "short"}).status_code == 422
         r = client.post("/api/setup", json={"username": "owner", "password": PASSWORD, "email": "owner@example.com"})
         assert r.status_code == 201, r.text
@@ -73,7 +77,11 @@ def test_jwt_secret_is_generated_stored_and_survives_restart(shared_db):
 def test_sso_ids_are_saved_in_the_database_by_owner_only(client):
     limiter.clear()
     admin = bearer(client.post("/api/auth/login", json={"username": "devuser", "password": "correct-horse-battery"}).json()["accessToken"])
+<<<<<<< HEAD
     make_user(client, admin, "viewer1", "user", "viewer1@example.com", "viewer-long-password")
+=======
+    make_user(client, admin, "viewer1", "viewer", "viewer1@example.com", "viewer-long-password")
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     limiter.clear()
     viewer = bearer(client.post("/api/auth/login", json={"username": "viewer1", "password": "viewer-long-password"}).json()["accessToken"])
     assert client.get("/api/admin/sso").status_code == 401
@@ -100,7 +108,11 @@ def test_sso_ids_are_saved_in_the_database_by_owner_only(client):
     assert cleared.status_code == 200
     again = client.get("/api/auth/providers").json()
     assert again["google"] is None
+<<<<<<< HEAD
     assert again["signup"] is True
+=======
+    assert again["signup"] is False
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 
 @pytest.fixture()
@@ -139,6 +151,7 @@ def test_unknown_api_paths_are_json_404_not_the_website(web):
     r = web.get("/api/nope")
     assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")
     assert web.get("/health/x").status_code == 404
+<<<<<<< HEAD
 
 
 def test_saving_one_field_keeps_every_other_sign_in_setting(client):
@@ -160,3 +173,5 @@ def test_saving_one_field_keeps_every_other_sign_in_setting(client):
     assert view["googleSecretSet"] is True and view["discordSecretSet"] is True
     assert view["discordClientId"] == "123456789012345678"
     assert view["discordRedirectUri"] == "https://example.com/auth/discord"
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

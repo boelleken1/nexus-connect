@@ -34,7 +34,11 @@ def job_out(doc: dict) -> dict:
     keys = (
         "broadcastId", "message", "command", "status", "attempt",
         "countdownSeconds", "createdAt", "expiresAt", "activeDeadline", "countdownEndsAt",
+<<<<<<< HEAD
+        "confirmDeadline", "detail", "agentId", "hostname", "auto",
+=======
         "confirmDeadline", "detail", "agentId", "hostname",
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     )
     out = {k: doc.get(k) for k in keys}
     out["id"] = doc["_id"]
@@ -145,6 +149,10 @@ class AgentService:
             "message": broadcast["message"],
             "command": command,
             "countdownSeconds": self.settings.agent_countdown_seconds,
+<<<<<<< HEAD
+            "auto": bool(broadcast.get("auto")),
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             "status": "queued",
             "createdAt": created,
             "expiresAt": created + timedelta(seconds=self.settings.agent_job_ttl_seconds),
@@ -168,7 +176,11 @@ class AgentService:
         return job
 
     async def _context_ok(self, job: dict, user: dict) -> tuple[bool, str]:
+<<<<<<< HEAD
         if ROLE_RANK[user["role"]] < ROLE_RANK["user"]:
+=======
+        if ROLE_RANK[user["role"]] < ROLE_RANK["broadcaster"]:
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             return False, "Your role no longer allows sending broadcasts."
         template = await app_config.get_command(self.db)
         try:
@@ -329,10 +341,22 @@ class AgentService:
             raise self._conflict(job)
         if now() > aware(job["confirmDeadline"]):
             raise HTTPException(status_code=409, detail="The confirmation window has expired")
+<<<<<<< HEAD
+        auto = bool(job.get("auto"))
+        detail = (
+            "Sent automatically by a repeat schedule: the agent pasted the command and pressed Enter. This is not verified by Emergency Hamburg."
+            if auto
+            else "The operator confirmed the command was run in game. This is not verified by Emergency Hamburg."
+        )
+        updated = await self._finish(
+            job, "confirmed", detail, "sent",
+            {"sentAt": now(), "deliveryMode": "agent-auto" if auto else "agent-operator", "deliveryReference": job["_id"]},
+=======
         detail = "The operator confirmed the command was run in game. This is not verified by Emergency Hamburg."
         updated = await self._finish(
             job, "confirmed", detail, "sent",
             {"sentAt": now(), "deliveryMode": "agent-operator", "deliveryReference": job["_id"]},
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         )
         if updated is None:
             raise self._conflict(await self.get_job(job_id, user))

@@ -6,7 +6,10 @@ from typing import Callable
 
 from nexus_agent import __version__
 from nexus_agent.assets import asset_path
+<<<<<<< HEAD
 from nexus_agent import eggs as egg_clicks
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from nexus_agent.ui import theme
 from nexus_agent.ui.base import CountdownView, ReadyView
 
@@ -39,6 +42,7 @@ def no_activate(window: tk.Toplevel) -> None:
 
 
 class TkUi:
+<<<<<<< HEAD
     def __init__(self, settings: dict, on_login: Callable, on_logout: Callable, on_quit: Callable, on_settings: Callable, on_check: Callable | None = None, root: tk.Misc | None = None, on_status: Callable | None = None, on_log: Callable | None = None) -> None:
         self.embedded = root is not None
         self.egg_handler: Callable[[str], object] | None = None
@@ -46,6 +50,9 @@ class TkUi:
         self._beyond_clicks = egg_clicks.ClickStreak(5)
         self.on_status = on_status
         self.on_log = on_log
+=======
+    def __init__(self, settings: dict, on_login: Callable, on_logout: Callable, on_quit: Callable, on_settings: Callable, on_check: Callable | None = None) -> None:
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self.on_check = on_check
         self.on_login = on_login
         self.on_logout = on_logout
@@ -58,6 +65,7 @@ class TkUi:
         self._ready_after: str | None = None
         self._ready_deadline = 0
         self._images: list[tk.PhotoImage] = []
+<<<<<<< HEAD
         if root is not None:
             self.root = root
         else:
@@ -69,6 +77,16 @@ class TkUi:
             self.root.protocol("WM_DELETE_WINDOW", self._close_main)
             self._icon()
             self._build_main(settings)
+=======
+        self.root = tk.Tk()
+        self.root.title(f"Nexus Connect Agent {__version__}")
+        self.root.configure(bg=theme.VOID)
+        self.root.geometry("480x800")
+        self.root.minsize(440, 760)
+        self.root.protocol("WM_DELETE_WINDOW", self._close_main)
+        self._icon()
+        self._build_main(settings)
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self.root.after(PUMP_MS, self._pump)
 
     def _image(self, name: str) -> tk.PhotoImage | None:
@@ -126,9 +144,13 @@ class TkUi:
             tk.Label(root, image=banner, bg=theme.VOID, bd=0).pack(fill="x")
         body = tk.Frame(root, bg=theme.CRYPT, highlightthickness=1, highlightbackground=theme.LINE)
         body.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+<<<<<<< HEAD
         title = self._label(body, "Nexus Connect Agent", size=14, bold=True)
         title.pack(anchor="w", padx=16, pady=(14, 0))
         title.bind("<Button-1>", lambda _e: self._egg_click(self._beyond_clicks, "beyond"))
+=======
+        self._label(body, "Nexus Connect Agent", size=14, bold=True).pack(anchor="w", padx=16, pady=(14, 0))
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self._label(body, "Prepares broadcasts for Emergency Hamburg. You always run the command yourself.", fg=theme.MUTED, size=9, wraplength=400, justify="left").pack(anchor="w", padx=16, pady=(2, 10))
 
         form = tk.Frame(body, bg=theme.CRYPT)
@@ -164,7 +186,10 @@ class TkUi:
 
         self.state_label = self._label(body, "", size=10, bold=True)
         self.state_label.pack(anchor="w", padx=16, pady=(12, 0))
+<<<<<<< HEAD
         self.state_label.bind("<Button-1>", lambda _e: self._egg_click(self._ghost_clicks, "ghost"))
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self.detail_label = self._label(body, "", fg=theme.MUTED, size=9, wraplength=400, justify="left")
         self.detail_label.pack(anchor="w", padx=16)
         self.set_connection("signed_out")
@@ -192,10 +217,13 @@ class TkUi:
         for tone, color in theme.TONES.items():
             self.log.tag_configure(tone, foreground=color)
 
+<<<<<<< HEAD
     def _egg_click(self, streak, egg: str) -> None:
         if streak.hit() and self.egg_handler is not None:
             self.egg_handler(egg)
 
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     def _login(self) -> None:
         if self.sign_button["text"] == "Sign out":
             self.on_logout()
@@ -255,10 +283,13 @@ class TkUi:
 
     def login_finished(self, ok: bool, message: str = "") -> None:
         def apply() -> None:
+<<<<<<< HEAD
             if self.embedded:
                 if not ok and message and self.on_log:
                     self.on_log(message, "error")
                 return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             if ok:
                 self.sign_button.configure(state="normal", text="Sign out")
                 self.password.delete(0, "end")
@@ -270,17 +301,23 @@ class TkUi:
         self._call(apply)
 
     def signed_out(self) -> None:
+<<<<<<< HEAD
         if self.embedded:
             self._call(lambda: self.on_status("signed_out", "") if self.on_status else None)
             return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self._call(lambda: self.sign_button.configure(state="normal", text="Sign in"))
 
     def set_connection(self, state: str, detail: str = "") -> None:
         def apply() -> None:
+<<<<<<< HEAD
             if self.embedded:
                 if self.on_status:
                     self.on_status(state, detail)
                 return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             text, color = STATE_TEXT.get(state, (state, theme.MUTED))
             self.state_label.configure(text=text, fg=color)
             self.detail_label.configure(text=detail)
@@ -290,10 +327,13 @@ class TkUi:
 
     def notify(self, text: str, tone: str = "info") -> None:
         def apply() -> None:
+<<<<<<< HEAD
             if self.embedded:
                 if self.on_log:
                     self.on_log(text, tone)
                 return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             self.log.configure(state="normal")
             self.log.insert("end", text + "\n", tone if tone in theme.TONES else "info")
             self.log.see("end")
@@ -311,6 +351,11 @@ class TkUi:
         return window
 
     def show_countdown(self, view: CountdownView, on_cancel: Callable[[], None]) -> None:
+<<<<<<< HEAD
+        if self.embedded:
+            return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         def apply() -> None:
             self._close_countdown()
             window = self._toplevel("Nexus broadcast", 440, 380)
@@ -361,6 +406,11 @@ class TkUi:
         self._call(self._close_countdown)
 
     def show_ready(self, view: ReadyView, on_confirm: Callable[[], None], on_discard: Callable[[], None]) -> None:
+<<<<<<< HEAD
+        if self.embedded:
+            return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         def apply() -> None:
             self._close_ready()
             window = self._toplevel("Nexus broadcast ready", 520, 470)

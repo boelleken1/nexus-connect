@@ -6,6 +6,13 @@ def process_names(configured) -> set[str]:
     return {n.lower() for n in configured} | set(KNOWN_PROCESSES)
 
 
+<<<<<<< HEAD
+UWP_HOSTS = ("applicationframehost.exe",)
+NOT_THE_GAME = ("chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "explorer.exe", "robloxstudiobeta.exe", "code.exe", "discord.exe")
+
+
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 def is_roblox_window(title: str, window_class: str, process: str, configured_names, needle: str) -> bool:
     title_l = (title or "").lower()
     needle_l = (needle or "roblox").lower()
@@ -18,6 +25,13 @@ def is_roblox_window(title: str, window_class: str, process: str, configured_nam
         return needle_l in title_l
     if not process_l:
         return title_l == needle_l
+<<<<<<< HEAD
+    if process_l in UWP_HOSTS:
+        return needle_l in title_l
+    if process_l not in NOT_THE_GAME and title_l == needle_l:
+        return True
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     return False
 
 

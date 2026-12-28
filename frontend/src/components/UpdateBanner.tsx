@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, Check, X } from '../lib/icons'
 import { api } from '../lib/api'
 import type { UpdateInfo } from '../lib/types'
+<<<<<<< HEAD
 import { useAuth } from '../lib/auth'
 import { useShell } from '../lib/shell'
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 const KEY = 'nexus.update.dismissed'
 const EVERY_MS = 30 * 60 * 1000
@@ -29,6 +32,7 @@ export function useUpdate() {
   return info
 }
 
+<<<<<<< HEAD
 function ShellBanner({ shell }: { shell: ReturnType<typeof useShell> }) {
   const { info, install } = shell
   const [problem, setProblem] = useState('')
@@ -71,6 +75,9 @@ export default function UpdateBanner() {
 }
 
 function LegacyBanner() {
+=======
+export default function UpdateBanner() {
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
   const info = useUpdate()
   const [hidden, setHidden] = useState<string | null>(dismissedVersion)
   const [open, setOpen] = useState(false)

@@ -24,7 +24,11 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
 
     agent_token_expire_minutes: int = Field(default=720, ge=15, le=10080)
+<<<<<<< HEAD
+    agent_countdown_seconds: int = Field(default=0, ge=0, le=60)
+=======
     agent_countdown_seconds: int = Field(default=10, ge=1, le=60)
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     agent_job_ttl_seconds: int = Field(default=120, ge=10, le=3600)
     agent_prepare_grace_seconds: int = Field(default=60, ge=10, le=600)
     agent_confirm_timeout_seconds: int = Field(default=600, ge=30, le=3600)

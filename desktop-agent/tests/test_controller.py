@@ -1,5 +1,8 @@
 import asyncio
+<<<<<<< HEAD
 import threading
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 import time
 import uuid
 
@@ -123,14 +126,24 @@ def test_web_cancel_during_countdown_closes_window(world):
     run(scenario())
 
 
+<<<<<<< HEAD
+def test_no_game_window_still_copies_but_never_focuses_or_pastes(world):
+=======
 def test_no_game_window_fails_without_touching_clipboard(world):
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     async def scenario():
         agent = await Agent(world, platform=FakePlatform(game=False)).start()
         broadcast = await asyncio.to_thread(world.send)
         final = await agent.status(broadcast["id"], {"failed", "sent", "prepared"})
+<<<<<<< HEAD
+        assert final["status"] == "prepared"
+        assert agent.platform.focus_calls == 0
+        assert agent.platform.set_calls
+=======
         assert final["status"] == "failed"
         assert agent.platform.set_calls == [] and agent.platform.focus_calls == 0
         assert agent.ui.countdowns == []
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         await agent.stop()
 
     run(scenario())
@@ -225,7 +238,11 @@ def test_duplicate_job_events_are_processed_once(world):
 def test_jobs_never_reach_another_users_agent(world):
     async def scenario():
         other_name = f"other{world.tag}"
+<<<<<<< HEAD
         await asyncio.to_thread(world.make_user, other_name, "user")
+=======
+        await asyncio.to_thread(world.make_user, other_name, "broadcaster")
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         mine = await Agent(world).start()
         theirs = await Agent(world, username=other_name).start()
         broadcast = await asyncio.to_thread(world.send)
@@ -325,12 +342,23 @@ def test_shutdown_after_prepare_marks_unconfirmed_and_restores_clipboard(world):
     run(scenario())
 
 
+<<<<<<< HEAD
 def test_wrong_password_cannot_sign_in(world):
+=======
+def test_wrong_password_and_viewer_role_cannot_sign_in(world):
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     async def scenario():
         api = ApiClient(world.url, str(uuid.uuid4()), "PC", __version__)
         with pytest.raises(ApiError) as bad:
             await api.login(world.username, "not-the-password-1")
         assert bad.value.status == 401
+<<<<<<< HEAD
+=======
+        await asyncio.to_thread(world.make_user, f"view{world.tag}", "viewer")
+        with pytest.raises(ApiError) as viewer:
+            await api.login(f"view{world.tag}", USER_PASSWORD)
+        assert viewer.value.status == 403
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         await api.aclose()
 
     run(scenario())
@@ -442,9 +470,17 @@ def test_pairing_code_signs_the_agent_in_once(world):
     run(scenario())
 
 
+<<<<<<< HEAD
 def test_a_signed_in_user_can_create_a_pairing_code(world):
     assert world.http.post("/api/agent/pair", headers=world.web).status_code == 200
     assert world.http.post("/api/agent/pair").status_code == 401
+=======
+def test_pairing_needs_the_broadcaster_role(world):
+    viewer = f"viewer{world.tag}"
+    world.make_user(viewer, "viewer")
+    headers = world.web_headers(viewer)
+    assert world.http.post("/api/agent/pair", headers=headers).status_code == 403
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 
 def test_remembered_computer_signs_in_without_a_code(world, tmp_path):
@@ -482,6 +518,7 @@ def test_agent_connects_on_the_server_computer_without_any_code(world):
         await api.aclose()
 
     run(scenario())
+<<<<<<< HEAD
 
 
 class LiveSession:
@@ -599,3 +636,25 @@ def test_failed_paste_leaves_the_whole_command_on_the_clipboard(world):
         await agent.stop()
 
     run(scenario())
+
+
+def test_hotkey_is_skipped_while_the_panel_is_remembered_open(world):
+    async def scenario():
+        agent = await Agent(world, auto_paste=True, panel_hotkey="f2").start()
+        agent.controller.hotkey_gap = 0
+        agent.ui.auto["ready"] = lambda ui: asyncio.get_running_loop().call_later(0.1, ui.on_discard)
+        await asyncio.to_thread(world.send)
+        await agent.until(lambda: len(agent.ui.readies) == 1)
+        await asyncio.to_thread(world.send)
+        await agent.until(lambda: len(agent.ui.readies) == 2)
+        assert agent.platform.hotkeys == [["f2"]]
+        assert agent.platform.pastes == 2
+        agent.controller.reset_panel()
+        await asyncio.to_thread(world.send)
+        await agent.until(lambda: len(agent.ui.readies) == 3)
+        assert agent.platform.hotkeys == [["f2"], ["f2"]]
+        await agent.stop()
+
+    run(scenario())
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

@@ -8,7 +8,11 @@ from app.config import get_settings
 from app.database import get_db
 from app.dependencies import client_ip
 from app.schemas.schemas import StrictModel, check_email, check_password
+<<<<<<< HEAD
 from app.services import app_config, shell_bridge
+=======
+from app.services import app_config
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from app.utils.audit import audit
 from app.utils.security import create_token, hash_password
 
@@ -39,9 +43,13 @@ def from_this_computer(request: Request) -> bool:
 @router.get("/api/setup/status")
 async def setup_status(request: Request):
     needed = not await get_db().users.count_documents({}, limit=1)
+<<<<<<< HEAD
     allowed = from_this_computer(request)
     can_join = bool(needed and allowed and shell_bridge.get() is not None and shell_bridge.get().can_join())
     return {"needed": needed, "allowed": allowed, "canJoin": can_join}
+=======
+    return {"needed": needed, "allowed": from_this_computer(request)}
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 
 @router.post("/api/setup", status_code=201)

@@ -16,6 +16,7 @@ There is no Roblox or EH API in use. The agent does not inject, read game memory
 
 | Role | Can |
 | --- | --- |
+<<<<<<< HEAD
 | user | See broadcasts and history, and run, save, retry and cancel broadcasts |
 | owner | Everything a user can, plus settings, sign-in providers, people, invites, updates, and transferring ownership |
 
@@ -34,6 +35,21 @@ For a friend to use **your** server, open it from their browser or the app on yo
 ## Signing in
 
 Sign in with Discord first. Afterwards connect Google in Settings, Linked sign-in, so either one works. Only the scopes `identify` (Discord) and `openid profile` (Google) are asked for, never email. The owner account made in first-time setup can also sign in with its username and password (**Owner? Sign in with a password**), so you can never be locked out before Discord is set up. Email sign-up, confirmation codes and the mail server settings were removed. Both providers use the OAuth code flow with a **client ID and a client secret**, entered by the owner in Settings, Who can sign in. Secrets are write-only and never sent back to the browser.
+=======
+| viewer | See broadcasts and history |
+| broadcaster | Also run, save, retry and cancel broadcasts |
+| admin | Also manage viewers and broadcasters |
+| owner | Everything, including settings, other owners, and transferring ownership |
+
+- The first owner can only be created on the computer that runs the server, and only while no accounts exist.
+- There is exactly one owner. Nobody can be promoted to owner by an invite or a role change. **Transfer ownership** (Settings, People) hands it to someone else with your password, and you become an admin.
+- There is no "create user with a password" and the app sends no email at all. The owner or an admin **invites an email address** with a role (Settings, People) and tells the person to sign in with Google or Discord using that address. The role is applied when that provider reports the address as verified, so only real accounts exist. Admins cannot act on peers or above.
+- Self sign-up (Settings, Who can sign in) gives anyone with a Google or Discord account the viewer role. Invites work even when it is off.
+
+## Signing in
+
+Google and Discord only. The owner account made in first-time setup can also sign in with its username and password (**Owner? Sign in with a password**), so you can never be locked out before Google or Discord is set up. Email sign-up, confirmation codes and the mail server settings were removed. Both providers use the OAuth code flow with a **client ID and a client secret**, entered by the owner in Settings, Who can sign in. Secrets are write-only and never sent back to the browser.
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 - **Google**: Google Cloud Console, Credentials, OAuth client (Web application). Add the redirect URI shown (with a Copy button) in Settings, for example `http://127.0.0.1:8080/auth/google`.
 - **Discord**: Developer Portal, your application, OAuth2, Redirects. Add the redirect shown in Settings, for example `http://127.0.0.1:8080/auth/discord`. "invalid OAuth2 redirect_uri" means that URL does not match the portal letter for letter.
@@ -57,6 +73,7 @@ There is no Host/Join window. Nexus Connect starts this computer as the server. 
 
 ## Install on Windows
 
+<<<<<<< HEAD
 The installer `NexusConnectApp-win-Setup.exe` (made by Velopack) bundles the server, MongoDB (127.0.0.1 only), the app launcher and the agent. The program lives in `%LOCALAPPDATA%\NexusConnectApp`; your data lives in `%LOCALAPPDATA%\NexusConnect` and is never touched by updates or uninstalling. It is unsigned, so SmartScreen warns, and managed computers (for example school laptops) may block it. Installs made with the old Inno installer cannot update themselves: install the new one once.
 
 Build it on Windows with `BUILD-WINDOWS.bat` (installs Node, Python 3.12 and the .NET 8 SDK with winget if missing), or run the `build-installer` GitHub Actions workflow. The PyInstaller build is one-folder (`dist\NexusConnect`), which Velopack packs with `vpk pack`. Neither has been run end to end on Windows by the author of this change.
@@ -68,6 +85,15 @@ Manual build, step by step: `powershell -File standalone\build.ps1 -Version 0.2.
 Nexus Connect updates itself through Velopack, with GitHub Releases as the source (the repository must be public). It checks a few seconds after startup, and Settings, This computer, has **Check for updates**. States shown: Checking for updates, You're running the latest version, Update available, Downloading update (with progress), Installing update, Restarting Nexus Connect. Downloads are retried; a failed or damaged download never installs; if installing fails the app keeps running unchanged. A downloaded update that you did not install yet is installed when you quit. Updates only run in the installed app; a copy started from source shows "Updates work in the installed app".
 
 The older banner that only looks at GitHub is still used when the app is opened in a plain browser.
+=======
+The installer `NexusConnectSetup.exe` bundles the server, MongoDB (127.0.0.1 only), the app launcher and the agent. Data lives in `%LOCALAPPDATA%\NexusConnect` and survives uninstalling. It is unsigned, so SmartScreen warns, and managed computers (for example school laptops) may block it.
+
+Build it on Windows with `BUILD-WINDOWS.bat`, or run the `build-installer` GitHub Actions workflow. Neither has been run end to end by the author of this change.
+
+## Updates
+
+Set the GitHub repository (`owner/name`) under **Settings, Updates**. The server checks the latest release at most once an hour and shows an Update banner when its version is newer. See `UPDATING-ON-GITHUB.md` for the full step by step.
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
 ## Develop
 
@@ -83,6 +109,7 @@ The dev server on port 5173 proxies `/api`, `/health` and `/ws` to the backend o
 
 - One backend process only: WebSocket and rate-limit state are in memory.
 - The Windows installer, the app window, and the GitHub workflow are unverified on a real Windows machine.
+<<<<<<< HEAD
 - Live Discord and Google sign-in (only tested with faked providers) and the host reachable from outside were not tested live.
 
 ## The agent is part of the app
@@ -137,3 +164,20 @@ There are 13 achievements (Settings has the themes and an About section; the Ach
 Christmas and Normal are always available. Locked themes cannot be selected, and the server refuses to save one that is not unlocked.
 
 The Nostalgia theme uses the original Nexus logo (`frontend/public/archive/nexus-original.jpg`) and the navy, magenta and blue from it. There is no screenshot of the old interface in the project, so its top navigation and dashboard are a simple reconstruction, not a copy. The text of the final message (`FINAL_MESSAGE` in `frontend/src/eggs/Overlays.tsx`) and the forgotten message are placeholders to edit.
+=======
+- Real email delivery, Google/Discord sign-in and the host reachable from outside were not tested live.
+
+## Agent on the same computer
+
+When Nexus Connect runs on the computer where you play, the desktop agent connects by itself. Start it and nothing else is needed: no pairing code and no password. It retries until the server is up. Because it trusts the local machine, it serves the owner's broadcasts only. A broadcaster who plays on another PC still uses a pairing code (Settings, Agent pairing).
+
+The agent remembers Roblox for a few seconds after a missed scan and falls back to finding the game window by process, so brief detection gaps no longer show "not found".
+
+## Signing up
+
+New accounts are open by default, so anyone can sign in with Google or Discord without linking first. The owner can close sign-up in Settings; an owner who closed it earlier must switch the toggle back on.
+
+## Startup animation
+
+The intro (`frontend/public/startup.mp4`) is rendered by `tools/startup-animation/render.py` from `logo.json` (vector-traced logo). Run `python render.py full out.mp4` for the 1920x1080, 60 fps master, or `python render.py stills 6.3 8.9` for preview frames. It has no sound track yet.
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

@@ -6,7 +6,7 @@ import { ACTIVE_STATUSES } from '../lib/ui'
 import { BY_ID, THEMES } from './catalog'
 import { createKeyDetector, createStreak, isTypingTarget } from './detectors'
 import { chime } from './sound'
-import { applySkin } from './skins'
+import { applySkin, storedSkin } from './skins'
 
 export type OverlayName =
   | 'golden'
@@ -71,6 +71,8 @@ interface Eggs {
   progress: (key: string) => Promise<void>
   submitFinal: (code: string) => Promise<string | null>
   skin: string
+  shownSkin: string
+  morph: { from: string; to: string } | null
   setSkin: (id: string) => Promise<void>
   muted: boolean
   setMuted: (m: boolean) => void
@@ -109,9 +111,39 @@ export function EggProvider({ children }: { children: ReactNode }) {
 
   const skin = settings.appearance.skin || 'normal'
 
+  const [shownSkin, setShownSkin] = useState(() => storedSkin())
+  const [morph, setMorph] = useState<{ from: string; to: string } | null>(null)
+  const shownRef = useRef(shownSkin)
+  const timers = useRef<number[]>([])
+
+  const transitionTo = useCallback((target: string, animate: boolean) => {
+    const from = shownRef.current
+    if (target === from) return
+    timers.current.forEach((t) => window.clearTimeout(t))
+    timers.current = []
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const involves = from === 'nostalgia' || target === 'nostalgia'
+    const commit = () => {
+      shownRef.current = target
+      applySkin(target)
+      setShownSkin(target)
+    }
+    if (!animate || calm || !involves) {
+      setMorph(null)
+      commit()
+      return
+    }
+    setMorph({ from, to: target })
+    timers.current.push(window.setTimeout(commit, 560))
+    timers.current.push(window.setTimeout(() => setMorph(null), 1100))
+  }, [])
+
+  const firstSkin = useRef(true)
   useEffect(() => {
-    applySkin(snapshot.themes.includes(skin) || !loaded ? skin : 'normal')
-  }, [skin, snapshot.themes, loaded])
+    const target = snapshot.themes.includes(skin) || !loaded ? skin : 'normal'
+    transitionTo(target, !firstSkin.current)
+    if (loaded) firstSkin.current = false
+  }, [skin, snapshot.themes, loaded, transitionTo])
 
   useEffect(() => {
     api
@@ -249,11 +281,10 @@ export function EggProvider({ children }: { children: ReactNode }) {
   const setSkin = useCallback(
     async (id: string) => {
       if (!snapshotRef.current.themes.includes(id) || !THEMES.some((t) => t.id === id)) return
-      applySkin(id)
+      transitionTo(id, true)
       await saveSettings({ appearance: { skin: id } })
-      if (id === 'nostalgia') setOverlay('nostalgia')
     },
-    [saveSettings],
+    [saveSettings, transitionTo],
   )
 
   const setMuted = useCallback((m: boolean) => {
@@ -280,12 +311,14 @@ export function EggProvider({ children }: { children: ReactNode }) {
       progress,
       submitFinal,
       skin,
+      shownSkin,
+      morph,
       setSkin,
       muted,
       setMuted,
       goldPulse,
     }),
-    [snapshot, loaded, toasts, dismissToast, overlay, unlock, progress, submitFinal, skin, setSkin, muted, setMuted, goldPulse],
+    [snapshot, loaded, toasts, dismissToast, overlay, unlock, progress, submitFinal, skin, shownSkin, morph, setSkin, muted, setMuted, goldPulse],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

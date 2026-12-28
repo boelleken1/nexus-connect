@@ -9,7 +9,11 @@ from nexus_agent.api import ApiClient, ApiError, NetworkError
 from nexus_agent.config import AgentConfig
 from nexus_agent.detect import Memory
 from nexus_agent.hotkeys import HotkeyError, parse_hotkey
+<<<<<<< HEAD
 from nexus_agent.models import InvalidJob, Job, split_command, validate_command
+=======
+from nexus_agent.models import InvalidJob, Job, validate_command
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from nexus_agent.platform.base import ClipboardError, GamePlatform, GameWindow
 from nexus_agent.ui.base import AgentUi, CountdownView, ReadyView
 from nexus_agent.urls import agent_socket_url
@@ -18,7 +22,10 @@ from nexus_agent.ws import AgentSocket, SocketRejected
 log = logging.getLogger("nexus_agent")
 
 TICK_SECONDS = 0.1
+<<<<<<< HEAD
 PASTE_GAP_SECONDS = 0.15
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 GAME_CHECK_SECONDS = 1.0
 REFRESH_MARGIN = timedelta(minutes=45)
 CALL_RETRIES = 3
@@ -27,6 +34,12 @@ CLOSE_UNAUTHORIZED = 4401
 CLOSE_REPLACED = 4009
 
 
+<<<<<<< HEAD
+PANEL_MEMORY_SECONDS = 900
+
+
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 class AuthLost(Exception):
     pass
 
@@ -41,7 +54,10 @@ class Controller:
         socket_factory: Callable[[str, str], AgentSocket] | None = None,
         backoff: tuple[float, float] = (1.0, 30.0),
         retry_delay: float = 0.5,
+<<<<<<< HEAD
         paste_gap: float = PASTE_GAP_SECONDS,
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     ) -> None:
         self.config = config
         self.platform = platform
@@ -50,8 +66,13 @@ class Controller:
         self.socket_factory = socket_factory or (lambda url, token: AgentSocket(url, token))
         self.backoff = backoff
         self.retry_delay = retry_delay
+<<<<<<< HEAD
         self.paste_gap = paste_gap
         self._pasting: set[str] = set()
+        self._panel: tuple[int, float] | None = None
+        self.hotkey_gap = 0.3
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self.state = "signed_out"
         self.current: Job | None = None
         self.finished: list[tuple[str, str]] = []
@@ -66,6 +87,7 @@ class Controller:
         self.session_ended: str | None = None
         self._memory = Memory()
 
+<<<<<<< HEAD
     def send_egg(self, egg: str) -> bool:
         loop = self._loop
         socket = self._socket
@@ -80,6 +102,8 @@ class Controller:
         except Exception:
             return
 
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     def _set_state(self, state: str, detail: str = "") -> None:
         self.state = state
         self.ui.set_connection(state, detail)
@@ -336,12 +360,16 @@ class Controller:
             self.ui.notify("A broadcast had an unusable command and was not prepared.", "error")
             self._done(job, "invalid")
             return
+<<<<<<< HEAD
+        game = self._game() or GameWindow(0, "", 0, "")
+=======
         game = self._game()
         if game is None:
             await self._quiet_fail(job, "no_game_window", "The Roblox window was not found. Open the game and send again.")
             self.ui.notify("Roblox isn't open, so the broadcast was not prepared.", "error")
             self._done(job, "no_game_window")
             return
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         try:
             started = await self.call(self.api.countdown, job.id)
         except ApiError:
@@ -399,7 +427,11 @@ class Controller:
                 now = loop.time()
                 if now - last_check >= GAME_CHECK_SECONDS:
                     last_check = now
+<<<<<<< HEAD
+                    if game.handle and self._game() is None:
+=======
                     if self._game() is None:
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
                         await self._cancel_remote(job, "game_closed")
                         self.ui.notify("Roblox closed during the countdown. Broadcast cancelled.", "error")
                         return "game_closed"
@@ -439,12 +471,16 @@ class Controller:
             await self._quiet_fail(job, "agent_shutdown", "The agent closed before preparing the command.")
             self._done(job, "shutdown")
             return
+<<<<<<< HEAD
+        window = self._game() or game
+=======
         window = self._game()
         if window is None:
             await self._quiet_fail(job, "no_game_window", "The Roblox window closed before the command could be prepared.")
             self.ui.notify("Roblox closed before the command was prepared.", "error")
             self._done(job, "no_game_window")
             return
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         try:
             previous = self.platform.get_clipboard()
         except Exception:
@@ -456,7 +492,10 @@ class Controller:
             self.ui.notify("The clipboard could not be used. Nothing was prepared.", "error")
             self._done(job, "clipboard_failed")
             return
+<<<<<<< HEAD
         self._pasting = set()
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         try:
             await self._finish_prepared(job, window, previous)
         finally:
@@ -464,7 +503,11 @@ class Controller:
 
     def _restore_clipboard(self, command: str, previous: str | None) -> None:
         try:
+<<<<<<< HEAD
             if self.platform.get_clipboard() not in {command, *self._pasting}:
+=======
+            if self.platform.get_clipboard() != command:
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
                 return
             if previous is None:
                 self.platform.clear_clipboard()
@@ -475,16 +518,26 @@ class Controller:
 
     async def _finish_prepared(self, job: Job, window: GameWindow, previous: str | None) -> None:
         focused = False
+<<<<<<< HEAD
+        if self.config.focus_game and window.handle:
+=======
         if self.config.focus_game:
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             try:
                 focused = bool(self.platform.focus(window))
             except Exception:
                 focused = False
         pasted = False
         if focused and self.config.auto_paste:
-            pasted = await self._try_auto_paste(job.command)
+<<<<<<< HEAD
+            pasted = await self._try_auto_paste(job.command, window)
+        report = {
+            "windowFound": bool(window.handle),
+=======
+            pasted = self._try_auto_paste()
         report = {
             "windowFound": True,
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             "focused": focused,
             "clipboardSet": True,
             "pasted": pasted,
@@ -505,6 +558,13 @@ class Controller:
         self.current = prepared
         deadline = prepared.confirm_deadline
         wait_seconds = 600 if deadline is None else max(1, int((deadline - self.api.server_now()).total_seconds()))
+<<<<<<< HEAD
+        if job.auto and pasted:
+            sent = await self._auto_send(job)
+            self._done(job, sent)
+            return
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         view = ReadyView(
             job_id=job.id,
             command=job.command,
@@ -520,14 +580,47 @@ class Controller:
             self.ui.close_ready()
         self._done(job, outcome)
 
-    async def _try_auto_paste(self, command: str) -> bool:
+<<<<<<< HEAD
+    async def _auto_send(self, job: Job) -> str:
+        try:
+            entered = bool(self.platform.press_enter())
+        except Exception:
+            entered = False
+        if not entered:
+            await self._quiet_fail(job, "enter_failed", "The agent could not press Enter in the game.")
+            self.ui.notify("Could not press Enter. The repeat was not sent.", "error")
+            return "enter_failed"
+        try:
+            await self.call(self.api.confirm, job.id)
+        except (ApiError, NetworkError):
+            self.ui.notify("Could not record the repeat. Check History.", "error")
+            return "confirm_failed"
+        self.ui.notify("Repeat broadcast sent automatically. Nexus Connect cannot verify it in game.", "info")
+        return "auto_sent"
+
+    def reset_panel(self) -> None:
+        self._panel = None
+
+    def _panel_is_open(self, window: GameWindow) -> bool:
+        if not self.config.remember_panel or self._panel is None:
+            return False
+        handle, stamp = self._panel
+        return handle == window.handle and time.monotonic() - stamp < PANEL_MEMORY_SECONDS
+
+    async def _try_auto_paste(self, command: str, window: GameWindow) -> bool:
         try:
             keys = parse_hotkey(self.config.panel_hotkey)
         except HotkeyError:
             keys = []
         try:
-            if keys and not self.platform.press_hotkey(keys):
-                return False
+            if keys and not self._panel_is_open(window):
+                if not self.platform.press_hotkey(keys):
+                    self._panel = None
+                    return False
+                self._panel = (window.handle, time.monotonic())
+                await asyncio.sleep(self.hotkey_gap)
+            elif keys:
+                self._panel = (window.handle, time.monotonic())
             for index, part in enumerate(split_command(command)):
                 if index:
                     await asyncio.sleep(self.paste_gap)
@@ -539,6 +632,7 @@ class Controller:
             self._reset_clipboard(command)
             return True
         except Exception:
+            self._panel = None
             self._reset_clipboard(command)
             return False
 
@@ -548,6 +642,20 @@ class Controller:
         except Exception:
             return
 
+=======
+    def _try_auto_paste(self) -> bool:
+        try:
+            parts = parse_hotkey(self.config.panel_hotkey)
+        except HotkeyError:
+            parts = []
+        try:
+            if parts and not self.platform.press_hotkey(parts):
+                return False
+            return bool(self.platform.paste())
+        except Exception:
+            return False
+
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     async def _await_confirmation(self, job: Job, wait_seconds: int) -> str:
         loop = asyncio.get_running_loop()
         end = loop.time() + wait_seconds

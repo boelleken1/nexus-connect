@@ -11,7 +11,10 @@ from nexus_agent.api import ApiClient, ApiError, NetworkError
 from nexus_agent.config import AgentConfig, config_dir, load_config, save_config
 from nexus_agent.controller import Controller
 from nexus_agent.hotkeys import HotkeyError, parse_hotkey
+<<<<<<< HEAD
 from nexus_agent.instance import InstanceLock
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 from nexus_agent.platform import create_platform
 from nexus_agent.secret import clear_key, load_key, save_key
 from nexus_agent.urls import UrlError, normalize_server_url
@@ -40,7 +43,11 @@ class AgentApp:
 
     def settings(self) -> dict:
         c = self.config
+<<<<<<< HEAD
+        return {"server_url": c.server_url, "username": c.username, "focus_game": c.focus_game, "auto_paste": c.auto_paste, "panel_hotkey": c.panel_hotkey, "remember_panel": c.remember_panel}
+=======
         return {"server_url": c.server_url, "username": c.username, "focus_game": c.focus_game, "auto_paste": c.auto_paste, "panel_hotkey": c.panel_hotkey}
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
     def on_settings(self, values: dict) -> None:
         hotkey = str(values.get("panel_hotkey", "")).strip().lower()
@@ -52,6 +59,10 @@ class AgentApp:
         self.config.focus_game = bool(values.get("focus_game", True))
         self.config.auto_paste = bool(values.get("auto_paste", False))
         self.config.panel_hotkey = hotkey
+<<<<<<< HEAD
+        self.config.remember_panel = bool(values.get("remember_panel", True))
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         try:
             save_config(self.config)
         except OSError:
@@ -98,6 +109,7 @@ class AgentApp:
         self._quit = False
         self._task = asyncio.run_coroutine_threadsafe(self._session(url, username, password, code), self.loop)
 
+<<<<<<< HEAD
     def auto_start(self, server_url: str = "") -> bool:
         if self._task is not None and not self._task.done():
             return True
@@ -106,15 +118,30 @@ class AgentApp:
             url = normalize_server_url(raw, self.config.allow_insecure_http)
         except UrlError:
             return False
+=======
+    def auto_start(self) -> None:
+        if self._task is not None and not self._task.done():
+            return
+        raw = self.config.server_url or DEFAULT_SERVER
+        try:
+            url = normalize_server_url(raw, self.config.allow_insecure_http)
+        except UrlError:
+            return
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         host = urlsplit(url).hostname or ""
         local = host in ("127.0.0.1", "localhost", "::1")
         key = "" if local else load_key()
         if not local and not key:
+<<<<<<< HEAD
             return False
+=======
+            return
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         self._forget = False
         self._quit = False
         self.ui.set_connection("connecting", "Starting")
         self._task = asyncio.run_coroutine_threadsafe(self._auto_loop(url, key, local), self.loop)
+<<<<<<< HEAD
         return True
 
     def is_running(self) -> bool:
@@ -136,6 +163,8 @@ class AgentApp:
     def shutdown(self) -> None:
         self.stop_session()
         self.loop.call_soon_threadsafe(self.loop.stop)
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
 
     async def _auto_loop(self, url: str, key: str, local: bool) -> None:
         while not self._quit and not self._forget:
@@ -148,8 +177,11 @@ class AgentApp:
         api = ApiClient(url, self.config.agent_id, socket.gethostname(), __version__)
         controller = Controller(self.config, self.platform, self.ui, api)
         self.controller = controller
+<<<<<<< HEAD
         if hasattr(self.ui, "egg_handler"):
             self.ui.egg_handler = controller.send_egg
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
         try:
             result = await controller.login(username, password, code, resume_key, local)
         except ApiError as exc:
@@ -238,10 +270,13 @@ def main() -> int:
         print("No display is available.")
         return 1
     config = load_config()
+<<<<<<< HEAD
     lock = InstanceLock(config_dir() / "agent.lock")
     if not lock.acquire():
         print("Nexus Connect Agent is already running on this computer.")
         return 1
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     platform = create_platform(config)
 
     def make_ui(app: AgentApp):
@@ -253,7 +288,10 @@ def main() -> int:
         app.ui.run()
     finally:
         app.loop.call_soon_threadsafe(app.loop.stop)
+<<<<<<< HEAD
         lock.release()
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     return 0
 
 

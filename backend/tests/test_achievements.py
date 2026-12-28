@@ -119,3 +119,33 @@ def test_agent_eggs_unlock_and_tell_the_web_app(client):
     assert "ghost" in got["themes"]
     client.post("/api/achievements/progress", json={"key": "beyond.app"}, headers=owner)
     assert "beyond" in client.get("/api/achievements", headers=owner).json()["themes"]
+
+
+def test_broadcast_stats_counts_past_one_hundred(client):
+    from datetime import datetime, timedelta, timezone
+
+    from app.database import get_db
+
+    owner = owner_of(client)
+    now = datetime.now(timezone.utc)
+
+    async def fill():
+        db = get_db()
+        docs = [{"message": f"m{i}", "status": "sent", "createdAt": now} for i in range(130)]
+        docs.append({"message": "old", "status": "sent", "createdAt": now - timedelta(days=2)})
+        await db.broadcasts.insert_many(docs)
+
+    client.portal.call(fill)
+    since = (now - timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+    r = client.get("/api/broadcasts/stats", params={"since": since}, headers=owner)
+    assert r.status_code == 200
+    assert r.json()["count"] == 130
+
+
+def test_display_name_rejects_emoji(client):
+    from app.schemas.schemas import name_problem, safe_display_name
+
+    assert name_problem("Liam O'Neil-2") is None
+    assert name_problem("Zoë Müller") is None
+    assert name_problem("Liam 😀") is not None
+    assert safe_display_name("Li😀am ✨ 7") == "Liam 7"

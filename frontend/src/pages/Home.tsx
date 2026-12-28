@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../lib/api'
 import { ArrowRight } from '../lib/icons'
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
@@ -52,7 +54,19 @@ export default function Home() {
 function ModernHome() {
   const { user } = useAuth()
   const { broadcasts, agent, wsState } = useLive()
-  const today = broadcasts.filter((b) => new Date(b.createdAt).toDateString() === new Date().toDateString()).length
+  const [today, setToday] = useState(0)
+  const newest = broadcasts[0]?.id
+  useEffect(() => {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    let alive = true
+    api.get<{ count: number }>(`/api/broadcasts/stats?since=${encodeURIComponent(start.toISOString())}`)
+      .then((r) => alive && setToday(r.count))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [newest, broadcasts.length])
   const todayShown = useCountUp(today)
   const name = user?.displayName || user?.username || 'there'
   const last = broadcasts[0]
@@ -60,7 +74,7 @@ function ModernHome() {
   const needsGoogle = providers.length > 0 && !providers.includes('google')
 
   const big = 'glass group relative block min-h-[15rem] overflow-hidden p-0 transition-transform duration-300 hover:-translate-y-1'
-  const shade = 'absolute inset-0 bg-gradient-to-t from-[#2a1156]/90 via-[#2a1156]/30 to-transparent'
+  const shade = 'media-shade absolute inset-0'
 
   return (
     <div className="space-y-6">
@@ -93,7 +107,7 @@ function ModernHome() {
 
       <div className="grid gap-5 md:grid-cols-2">
         <Link to="/broadcast" className={big}>
-          <video className="absolute inset-0 h-full w-full object-cover" src="/media/broadcast.mp4" autoPlay muted loop playsInline aria-hidden="true" />
+          <video className="media-art absolute inset-0 h-full w-full object-cover" src="/media/broadcast.mp4" autoPlay muted loop playsInline aria-hidden="true" />
           <div className={shade} />
           <div className="relative flex h-full min-h-[15rem] flex-col justify-end gap-1 p-6 text-white">
             <h2 className="text-2xl font-normal !text-white">Broadcast</h2>
@@ -102,7 +116,7 @@ function ModernHome() {
         </Link>
 
         <Link to="/history" className={big}>
-          <img className="absolute inset-0 h-full w-full object-cover" src="/media/history.gif" alt="" />
+          <img className="media-art absolute inset-0 h-full w-full object-cover" src="/media/history.gif" alt="" />
           <div className={shade} />
           <div className="relative flex h-full min-h-[15rem] flex-col justify-end gap-1 p-6 text-white">
             <h2 className="text-2xl font-normal !text-white">History</h2>
@@ -113,7 +127,7 @@ function ModernHome() {
 
       <div className="grid gap-5 md:grid-cols-2">
         <Link to="/settings" className="glass group flex items-center gap-4 p-4 transition-transform duration-300 hover:-translate-y-1">
-          <img className="h-20 w-20 shrink-0 rounded-xl object-cover" src="/media/settings.png" alt="" />
+          <img className="media-art h-20 w-20 shrink-0 rounded-xl object-cover" src="/media/settings.png" alt="" />
           <div className="min-w-0">
             <h3 className="text-base font-medium text-fg">Settings</h3>
             <p className="muted">Sign-in, people, agent and updates.</p>
@@ -121,7 +135,7 @@ function ModernHome() {
         </Link>
 
         <Link to="/broadcast" className="glass group flex items-center gap-4 p-4 transition-transform duration-300 hover:-translate-y-1">
-          <img className="h-20 w-20 shrink-0 rounded-xl object-cover" src="/media/resume.png" alt="" />
+          <img className="media-art h-20 w-20 shrink-0 rounded-xl object-cover" src="/media/resume.png" alt="" />
           <div className="min-w-0">
             <h3 className="text-base font-medium text-fg">Resume last broadcast</h3>
             <p className="muted line-clamp-2 break-words">

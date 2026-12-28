@@ -38,6 +38,10 @@ class AgentConfig:
     focus_game: bool = True
     auto_paste: bool = False
     panel_hotkey: str = ""
+<<<<<<< HEAD
+    remember_panel: bool = True
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
     game_process_names: list[str] = field(default_factory=lambda: list(DEFAULT_PROCESS_NAMES))
     game_title_contains: str = "Roblox"
 
@@ -52,6 +56,10 @@ class AgentConfig:
             focus_game=bool(self.focus_game),
             auto_paste=bool(self.auto_paste),
             panel_hotkey=clean_str(self.panel_hotkey, 40).lower(),
+<<<<<<< HEAD
+            remember_panel=bool(self.remember_panel),
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
             game_process_names=clean_names(self.game_process_names),
             game_title_contains=clean_str(self.game_title_contains, 40, "Roblox") or "Roblox",
         )

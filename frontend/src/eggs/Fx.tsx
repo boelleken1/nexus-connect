@@ -1,3 +1,4 @@
+import { ChristmasWorld } from './Christmas'
 import { useEffect, useRef } from 'react'
 import { useLive } from '../lib/live'
 import { useEggs } from './store'
@@ -64,7 +65,7 @@ export function SkinFx() {
   const { settings } = useLive()
   const reduced = settings.appearance.reducedMotion || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   if (reduced) return null
-  if (skin === 'christmas') return <Snow />
+  if (skin === 'christmas') return <ChristmasWorld />
   if (skin === 'matrix') return <MatrixRain subtle />
   return null
 }

@@ -13,4 +13,7 @@ class Identity:
     email_verified: bool
     nonce: str | None
     name: str | None
+<<<<<<< HEAD
     handle: str | None = None
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d

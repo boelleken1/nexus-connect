@@ -8,6 +8,7 @@ import { UsernameField } from '../lib/fields'
 import { MIN_PASSWORD, passwordProblem, usernameProblem } from '../lib/validate'
 import { Mark } from '../components/Effects'
 
+<<<<<<< HEAD
 function JoinServer() {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -43,6 +44,9 @@ function JoinServer() {
 }
 
 export default function Setup({ onDone, allowed, canJoin = false }: { onDone: () => void; allowed: boolean; canJoin?: boolean }) {
+=======
+export default function Setup({ onDone, allowed }: { onDone: () => void; allowed: boolean }) {
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
   const { adopt } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -97,7 +101,10 @@ export default function Setup({ onDone, allowed, canJoin = false }: { onDone: ()
             {busy && <Loader2 size={16} className="animate-spin" />} Create owner account
           </button>
         </form>
+<<<<<<< HEAD
         {canJoin && <JoinServer />}
+=======
+>>>>>>> 1754911252f11bc39fafba412bffee7355bc712d
       </div>
     </div>
   )
